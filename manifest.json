@@ -1,0 +1,19 @@
+{
+  "name": "Carteira B3",
+  "short_name": "Carteira B3",
+  "description": "Acompanhamento de carteira B3, dividendos e preço teto",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b101b",
+  "theme_color": "#0d131f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

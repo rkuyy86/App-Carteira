@@ -1,0 +1,7 @@
+Como instalar o PWA na gaveta de apps (sem deixar na tela inicial)
+
+1. Suba os arquivos desta pasta (index.html, manifest.json, icon.svg, sw.js) para uma hospedagem HTTPS (ex: GitHub Pages, Cloudflare Pages, Netlify ou Vercel).
+2. Abra a URL no navegador do celular (ex: Chrome no Android).
+3. Instale como app:
+   - No menu do navegador, toque em "Instalar aplicativo" ou "Adicionar à tela inicial".
+   - Se o sistema jogar o ícone direto para a tela inicial, basta arrastar o ícone para a gaveta de apps / remover o atalho da tela inicial sem desinstalar o app (o app continua acessível pela gaveta de aplicativos).

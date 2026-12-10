@@ -1,0 +1,2846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0d131f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Carteira B3" />
+<title>Carteira B3 — Dividendos & Preço Teto</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --surface: #121a2b;
+    --surface-2: #182338;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #eef2ff;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #34d399;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --radius: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 48px;
+  }
+
+  /* Barra superior compacta com menu retrátil */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 16, 27, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+
+  .header-bar {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .header-sync-mini {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-drawer {
+    display: none;
+    max-width: 980px;
+    margin: 10px auto 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header-drawer.open {
+    display: flex;
+  }
+
+  .drawer-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .drawer-title-row h1 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+
+  .drawer-title-row p {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .drawer-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: inherit;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: #06101c;
+    border-color: transparent;
+  }
+
+  button.success {
+    background: var(--accent-2);
+    color: #051811;
+    border-color: transparent;
+  }
+
+  button.ghost {
+    background: var(--surface);
+  }
+
+  button.danger-outline {
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (min-width: 720px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .card.collapsible .section-head {
+    margin-bottom: 0;
+  }
+
+  .card.collapsible:not(.collapsed) .section-head {
+    margin-bottom: 12px;
+  }
+
+  .card.collapsible.collapsed .collapsible-body {
+    display: none;
+  }
+
+  .section-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .section-toggle:active {
+    transform: none;
+  }
+
+  .section-toggle-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .kpi-card.clickable {
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.08s ease;
+  }
+
+  .kpi-card.clickable:hover {
+    border-color: rgba(52, 211, 153, 0.45);
+  }
+
+  .kpi-card.clickable:active {
+    transform: scale(0.99);
+  }
+
+  .kpi-label {
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .kpi-value {
+    margin-top: 4px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .kpi-sub {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .assets-controls-wrap {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .assets-controls-wrap.collapsed .assets-controls {
+    display: none;
+  }
+
+  .assets-controls-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .assets-controls-toggle:active {
+    transform: none;
+  }
+
+  .assets-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .sort-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sort-row label {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .sort-row select {
+    width: auto;
+    min-width: 195px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+
+  .tag-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .teto-quick-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+
+  .filter-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .filter-chip.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .badge.ok {
+    background: rgba(52, 211, 153, 0.14);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.25);
+  }
+
+  .badge.warn {
+    background: rgba(251, 191, 36, 0.14);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.25);
+  }
+
+  .charts-scroller {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+  }
+
+  .chart-slide {
+    min-width: 100%;
+    scroll-snap-align: start;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+
+  @media (min-width: 680px) {
+    .chart-slide {
+      grid-template-columns: 220px 1fr;
+    }
+  }
+
+  .pie-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.84rem;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(11, 16, 27, 0.55);
+  }
+
+  .legend-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .upcoming-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .upcoming-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .upcoming-item:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  .asset-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 680px) {
+    .asset-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .asset-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .asset-card:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  .asset-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .asset-top-right {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .asset-expand-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .asset-expand-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .asset-extra-details {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .asset-card.expanded .asset-extra-details {
+    display: flex;
+  }
+
+  .ticker {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .tags-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .tag-pill {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+  }
+
+  .metrics-mini {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .metrics-mini span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.7rem;
+  }
+
+  .status-teto {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+
+  .teto-buy {
+    background: rgba(52, 211, 153, 0.15);
+    color: #6ee7b7;
+  }
+
+  .teto-above {
+    background: rgba(248, 113, 113, 0.15);
+    color: #fca5a5;
+  }
+
+  .teto-na {
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+  }
+
+  .announced-box {
+    border-top: 1px dashed var(--border);
+    padding-top: 8px;
+    font-size: 0.78rem;
+    color: #cbd5e1;
+  }
+
+  .announced-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  body.modal-open {
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.78);
+    backdrop-filter: blur(6px);
+    z-index: 50;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
+
+  @media (min-width: 680px) {
+    .modal-backdrop {
+      align-items: center;
+      padding: 20px;
+    }
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-panel {
+    width: 100%;
+    max-width: 680px;
+    max-height: 92vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 18px;
+  }
+
+  @media (min-width: 680px) {
+    .modal-panel {
+      border-radius: 20px;
+    }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    position: sticky;
+    top: -18px;
+    background: var(--surface);
+    padding: 6px 0 10px;
+    z-index: 5;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .close-x {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    font-size: 1rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 540px) {
+    .form-grid.two-col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .form-grid.three-col {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 0.88rem;
+    font-family: inherit;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .sub-block {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+
+  .sub-block-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .sub-block-toggle:active {
+    transform: none;
+  }
+
+  .sub-block-body {
+    margin-top: 10px;
+  }
+
+  .sub-block.collapsed .sub-block-body {
+    display: none;
+  }
+
+  .row-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    margin-top: 6px;
+    font-size: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  .confirm-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    margin-top: 6px;
+    border-top: 1px dashed var(--border);
+    font-size: 0.76rem;
+    color: #fca5a5;
+  }
+
+  .inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: var(--text);
+    flex-direction: row;
+  }
+
+  .inline-check input {
+    width: auto;
+  }
+
+  .history-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .add-div-drawer {
+    display: none;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .add-div-drawer.open {
+    display: block;
+  }
+
+  .scroll-history {
+    max-height: 340px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+
+  .div-entry {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+
+  .hint {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .ticker-suggest-wrap {
+    position: relative;
+  }
+
+  .ticker-suggest-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 35;
+    background: var(--surface-2);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px;
+    max-height: 210px;
+    overflow-y: auto;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    display: none;
+  }
+
+  .ticker-suggest-list.open {
+    display: block;
+  }
+
+  .ticker-suggest-item {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    padding: 8px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    font-size: 0.82rem;
+  }
+
+  .ticker-suggest-item:last-child {
+    border-bottom: none;
+  }
+
+  .ticker-suggest-item:hover,
+  .ticker-suggest-item.active {
+    background: rgba(56, 189, 248, 0.16);
+  }
+
+  .ticker-suggest-name {
+    color: var(--muted);
+    font-size: 0.74rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<link rel="apple-touch-icon" href="./icon.svg" />
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-bar">
+    <button id="btnToggleMenu" class="menu-trigger" aria-expanded="false" aria-controls="headerDrawer">
+      <span>☰</span>
+      <span>Menu</span>
+    </button>
+    <span class="header-sync-mini" id="syncStatusText">Cotação auto (cache 60m) • Manual</span>
+  </div>
+
+  <div class="header-drawer" id="headerDrawer">
+    <div class="drawer-title-row">
+      <h1>Carteira B3 • Dividendos & Preço Teto</h1>
+      <p>Dados salvos no aparelho</p>
+    </div>
+    <div class="drawer-actions">
+      <button id="btnSyncPrices" class="primary" title="Atualizar cotações atuais">Atualizar Preços</button>
+      <button id="btnOpenAdd" class="success">+ Ativo</button>
+      <button id="btnBackup" class="ghost" title="Exportar / Importar backup JSON">Backup</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">Total Investido</div>
+      <div class="kpi-value" id="kpiInvestido">R$ 0,00</div>
+      <div class="kpi-sub" id="kpiPatrimonioSub">Atual: R$ 0,00</div>
+    </div>
+
+    <div class="card clickable" id="btnOpenDivHistory" title="Ver histórico dos últimos 12 meses">
+      <div class="kpi-label">"Salário" Médio (12m)</div>
+      <div class="kpi-value" id="kpiSalarioMedio" style="color:var(--accent-2);">R$ 0,00/mês</div>
+      <div class="kpi-sub" id="kpiTotal12m">Total 12m: R$ 0,00 • Toque p/ ver</div>
+    </div>
+
+  </section>
+
+  <section class="card collapsible" id="cardDistribuicao">
+    <div class="section-head">
+      <button type="button" class="section-toggle" data-toggle-section="cardDistribuicao" aria-expanded="true">
+        <span class="section-toggle-left">
+          <span>Distribuição da Carteira</span>
+          <span class="badge">Ação • Tag 1 • Tag 2</span>
+        </span>
+        <span class="badge" data-section-pill>Minimizar</span>
+      </button>
+    </div>
+    <div class="collapsible-body">
+      <div class="charts-scroller" id="chartsScroller"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Meus Ativos</h2>
+    </div>
+    <div class="assets-controls-wrap collapsed" id="assetsControlsWrap">
+      <button type="button" class="assets-controls-toggle" id="btnToggleAssetsControls" aria-expanded="false" aria-controls="assetsControlsBody">
+        <span class="section-toggle-left">
+          <span>Ordenar e Filtrar por Tags</span>
+          <span class="badge" id="assetsFilterSummaryBadge">Padrão • Todas</span>
+        </span>
+        <span class="badge" id="assetsControlsPill">Expandir</span>
+      </button>
+      <div class="assets-controls" id="assetsControlsBody">
+        <div class="sort-row">
+          <label>
+            <span>Ordenar por:</span>
+            <select id="selectSortAssets">
+              <option value="default">Ordem padrão</option>
+              <option value="qty_desc">Quantidade de ações ↓</option>
+              <option value="qty_asc">Quantidade de ações ↑</option>
+              <option value="price_desc">Valor da ação atual ↓</option>
+              <option value="price_asc">Valor da ação atual ↑</option>
+              <option value="invested_desc">Valor total investido ↓</option>
+              <option value="invested_asc">Valor total investido ↑</option>
+              <option value="ceiling_diff_asc">Mais abaixo do teto ↑</option>
+              <option value="ceiling_diff_desc">Mais acima do teto ↓</option>
+            </select>
+          </label>
+          <button type="button" id="btnSortDir" class="ghost" style="padding:6px 10px; font-size:0.76rem;" title="Inverter ordem">⇅ Inverter</button>
+        </div>
+        <div class="tag-filter-bar" id="tagFilterBar"></div>
+      </div>
+    </div>
+    <div class="asset-list" id="assetList"></div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="detailModal" aria-hidden="true">
+  <div class="modal-panel" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle" style="margin:0; font-size:1.05rem;">Ativo</h2>
+        <div id="modalSubtitle" class="hint" style="margin:0;"></div>
+      </div>
+      <button class="close-x" id="btnCloseModal" aria-label="Fechar">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="divHistoryModal" aria-hidden="true">
+  <div class="modal-panel" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <h2 style="margin:0; font-size:1.05rem;">Dividendos Recebidos (Últimos 12 Meses)</h2>
+        <div id="divHistorySubtitle" class="hint" style="margin:0;"></div>
+      </div>
+      <button class="close-x" id="btnCloseDivHistory" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="history-toolbar">
+      <span class="hint" style="margin:0;">Janela móvel de 12 meses. Role para ver todos.</span>
+      <button type="button" id="btnToggleAddDiv" class="success" style="padding:6px 10px; font-size:0.78rem;">+ Adicionar dividendo</button>
+    </div>
+
+    <div class="add-div-drawer" id="addDivDrawer">
+      <form id="addReceivedDivForm" class="form-grid three-col">
+        <label>Data Pagamento <input type="date" name="date" value="${new Date().toISOString().slice(0,10)}" required /></label>
+        <label>Ativo (Ticker)
+          <select name="ticker" id="selectDivTicker"></select>
+        </label>
+        <label>Valor Total Recebido (R$) <input type="number" step="0.01" min="0.01" name="totalAmount" placeholder="0,00" required /></label>
+        <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" id="btnCancelAddDiv" class="ghost" style="padding:6px 10px; font-size:0.78rem;">Cancelar</button>
+          <button type="submit" class="success" style="padding:6px 10px; font-size:0.78rem;">Salvar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="scroll-history" id="divHistoryList"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="backupModal" aria-hidden="true">
+  <div class="modal-panel" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2 style="margin:0; font-size:1.05rem;">Backup Local (JSON)</h2>
+      <button class="close-x" id="btnCloseBackup" aria-label="Fechar">✕</button>
+    </div>
+    <p class="hint" style="margin-top:0;">
+      Seus dados ficam salvos no navegador/PWA deste celular. Exporte um arquivo JSON para guardar cópia de segurança ou restaurar em outro momento.
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <button id="btnExportJson" class="primary">Baixar Backup (.json)</button>
+      <label style="cursor:pointer; margin:0;">
+        <span style="display:inline-block; background:var(--surface-2); border:1px solid var(--border); padding:8px 12px; border-radius:10px; font-size:0.82rem; font-weight:600; color:var(--text);">
+          Importar Backup (.json)
+        </span>
+        <input type="file" id="inputImportJson" accept=".json,application/json" style="display:none;" />
+      </label>
+      <button id="btnResetDemo" class="danger-outline">Restaurar Exemplo Inicial</button>
+    </div>
+    <textarea id="jsonPreview" rows="10" style="width:100%; background:var(--bg); color:#cbd5e1; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:0.75rem; font-family:monospace;"></textarea>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = "carteira_b3_barsi_v1";
+  const CACHE_TTL_MS = 60 * 60 * 1000;
+  const COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#f472b6", "#fb7185", "#2dd4bf", "#60a5fa", "#f97316", "#c084fc"];
+
+  const DEFAULT_DATA = {
+    lastPriceSync: null,
+    assets: [
+      {
+        id: "itub4",
+        ticker: "ITUB4",
+        primaryTag: "Bancos",
+        secondaryTag: "Core Barsi",
+        currentPrice: 35.80,
+        lastPriceUpdatedAt: null,
+        yieldTarget: 0.06,
+        purchases: [
+          { id: "p1", date: "2025-03-10", qty: 100, price: 31.40 }
+        ],
+        dividendsHistory: [
+          { id: "h1", year: 2022, amountPerShare: 1.05, nonRecurring: false },
+          { id: "h2", year: 2023, amountPerShare: 1.24, nonRecurring: false },
+          { id: "h3", year: 2024, amountPerShare: 1.52, nonRecurring: false },
+          { id: "h4", year: 2025, amountPerShare: 1.68, nonRecurring: false }
+        ],
+        announcedDividends: [
+          { id: "a1", label: "JCP Anunciado", dateCom: "2026-12-18", payDate: "2027-03-07", amountPerShare: 0.22 },
+          { id: "a2", label: "Aviso em Aberto", dateCom: "2027-01-15", payDate: "", amountPerShare: null }
+        ]
+      },
+      {
+        id: "taee11",
+        ticker: "TAEE11",
+        primaryTag: "Elétricas",
+        secondaryTag: "Renda Mensal/Trim",
+        currentPrice: 36.20,
+        lastPriceUpdatedAt: null,
+        yieldTarget: 0.06,
+        purchases: [
+          { id: "p2", date: "2025-05-20", qty: 80, price: 34.50 }
+        ],
+        dividendsHistory: [
+          { id: "h5", year: 2022, amountPerShare: 4.10, nonRecurring: true },
+          { id: "h6", year: 2023, amountPerShare: 2.85, nonRecurring: false },
+          { id: "h7", year: 2024, amountPerShare: 3.12, nonRecurring: false },
+          { id: "h8", year: 2025, amountPerShare: 3.24, nonRecurring: false }
+        ],
+        announcedDividends: []
+      }
+    ],
+    receivedDividends: [
+      { id: "r1", date: "2026-02-18", ticker: "ITUB4", totalAmount: 68.00 },
+      { id: "r2", date: "2026-05-15", ticker: "TAEE11", totalAmount: 94.40 },
+      { id: "r3", date: "2026-08-20", ticker: "ITUB4", totalAmount: 75.00 },
+      { id: "r4", date: "2026-11-12", ticker: "TAEE11", totalAmount: 82.60 }
+    ]
+  };
+
+  let state = loadState();
+  let activeAssetId = null;
+  let pendingPurchaseDeleteId = null;
+  let pendingAssetDelete = false;
+  let expandedAssetCards = {};
+  let selectedTagFilter = (state.uiPrefs && state.uiPrefs.selectedTagFilter) || "ALL";
+  let currentSortMode = (state.uiPrefs && state.uiPrefs.currentSortMode) || "default";
+  let assetsControlsExpanded = !!(state.uiPrefs && state.uiPrefs.assetsControlsExpanded);
+
+  function persistUiPrefs() {
+    state.uiPrefs = {
+      selectedTagFilter,
+      currentSortMode,
+      assetsControlsExpanded
+    };
+    saveState();
+  }
+
+  function syncBodyScrollLock() {
+    const anyModalOpen = !!document.querySelector(".modal-backdrop.open");
+    document.body.classList.toggle("modal-open", anyModalOpen);
+  }
+
+  document.addEventListener("touchmove", (e) => {
+    const openBackdrop = document.querySelector(".modal-backdrop.open");
+    if (!openBackdrop) return;
+    const panel = openBackdrop.querySelector(".modal-panel");
+    if (!panel || !panel.contains(e.target)) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+  let expandedAssetSections = {
+    blockAssetDiv: false,
+    blockHist: false,
+    blockAnn: false
+  };
+
+  function cloneDefault() {
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return cloneDefault();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.assets)) return cloneDefault();
+      if (!Array.isArray(parsed.receivedDividends)) parsed.receivedDividends = [];
+      return parsed;
+    } catch (e) {
+      return cloneDefault();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      showToast("Erro ao salvar no armazenamento local");
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+  }
+
+  function fmtBRL(val) {
+    if (typeof val !== "number" || Number.isNaN(val)) return "—";
+    return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function fmtPct(val) {
+    if (typeof val !== "number" || Number.isNaN(val)) return "—";
+    return (val * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+  }
+
+  function fmtDateBR(isoDate) {
+    if (!isoDate || typeof isoDate !== "string") return "";
+    const parts = isoDate.split("-");
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function getAllTimeDividends(tickerFilter = "") {
+    const list = Array.isArray(state.receivedDividends) ? state.receivedDividends : [];
+    const normTicker = String(tickerFilter || "").trim().toUpperCase();
+
+    return list
+      .filter(item => {
+        if (!item || !item.date) return false;
+        if (normTicker && String(item.ticker || "").trim().toUpperCase() !== normTicker) return false;
+        const d = new Date(`${item.date}T12:00:00`);
+        return !Number.isNaN(d.getTime());
+      })
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  function getLast12MonthsDividends(tickerFilter = "") {
+    const now = new Date();
+    const cutoff = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+    const list = Array.isArray(state.receivedDividends) ? state.receivedDividends : [];
+    const normTicker = String(tickerFilter || "").trim().toUpperCase();
+
+    return list
+      .filter(item => {
+        if (!item || !item.date) return false;
+        if (normTicker && String(item.ticker || "").trim().toUpperCase() !== normTicker) return false;
+        const d = new Date(`${item.date}T12:00:00`);
+        if (Number.isNaN(d.getTime())) return false;
+        return d >= cutoff && d <= now;
+      })
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  function computeAssetMetrics(asset) {
+    const purchases = Array.isArray(asset.purchases) ? asset.purchases : [];
+    const totalQty = purchases.reduce((acc, p) => acc + (Number(p.qty) || 0), 0);
+    const totalCost = purchases.reduce((acc, p) => acc + (Number(p.qty) || 0) * (Number(p.price) || 0), 0);
+    const avgPrice = totalQty > 0 ? totalCost / totalQty : 0;
+    const price = Number(asset.currentPrice) || 0;
+    const marketValue = totalQty * price;
+    const pnlValue = marketValue - totalCost;
+    const pnlPct = totalCost > 0 ? pnlValue / totalCost : 0;
+
+    const hist = Array.isArray(asset.dividendsHistory) ? asset.dividendsHistory : [];
+    const recurring = hist.filter(h => !h.nonRecurring && (Number(h.amountPerShare) || 0) > 0);
+    const avgDpa = recurring.length > 0
+      ? recurring.reduce((s, h) => s + Number(h.amountPerShare), 0) / recurring.length
+      : 0;
+    const targetYield = Number(asset.yieldTarget) > 0 ? Number(asset.yieldTarget) : 0.06;
+    const ceilingPrice = avgDpa > 0 ? avgDpa / targetYield : null;
+    const yoc = avgPrice > 0 && avgDpa > 0 ? avgDpa / avgPrice : null;
+
+    const assetDivsAll = getAllTimeDividends(asset.ticker);
+    const receivedAllTimeTotal = assetDivsAll.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+
+    const assetDivs12m = getLast12MonthsDividends(asset.ticker);
+    const received12mTotal = assetDivs12m.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+    const received12mMonthlyAvg = received12mTotal / 12;
+
+    const validAnnounced = [];
+    let confirmedAnnouncedTotal = 0;
+
+    for (const item of (asset.announcedDividends || [])) {
+      const refDate = item.dateCom || item.payDate || "";
+      if (!refDate.trim()) continue;
+
+      const hasAmount = item.amountPerShare !== null && item.amountPerShare !== undefined && item.amountPerShare !== "" && !Number.isNaN(Number(item.amountPerShare)) && Number(item.amountPerShare) > 0;
+      const amount = hasAmount ? Number(item.amountPerShare) : null;
+
+      let qtyOnDateCom = totalQty;
+      if (item.dateCom && purchases.length > 0) {
+        qtyOnDateCom = purchases
+          .filter(p => !p.date || p.date <= item.dateCom)
+          .reduce((s, p) => s + (Number(p.qty) || 0), 0);
+      }
+
+      const totalForEvent = hasAmount ? qtyOnDateCom * amount : null;
+      if (totalForEvent !== null) {
+        confirmedAnnouncedTotal += totalForEvent;
+      }
+
+      validAnnounced.push({
+        id: item.id,
+        label: (item.label || "Provento Anunciado").trim(),
+        dateCom: item.dateCom || "",
+        payDate: item.payDate || "",
+        sortDate: item.payDate || item.dateCom || "9999-12-31",
+        displayDate: item.dateCom ? `Data-Com ${fmtDateBR(item.dateCom)}` : `Pagto ${fmtDateBR(item.payDate)}`,
+        hasAmount,
+        amountPerShare: amount,
+        qtyOnDateCom,
+        totalForEvent
+      });
+    }
+
+    return {
+      totalQty,
+      totalCost,
+      avgPrice,
+      marketValue,
+      pnlValue,
+      pnlPct,
+      avgDpa,
+      ceilingPrice,
+      yoc,
+      ceilingDiffPct: (ceilingPrice !== null && ceilingPrice > 0 && price > 0) ? ((price - ceilingPrice) / ceilingPrice) : null,
+      receivedAllTimeTotal,
+      receivedAllTimeCount: assetDivsAll.length,
+      received12mTotal,
+      received12mMonthlyAvg,
+      validAnnounced,
+      confirmedAnnouncedTotal
+    };
+  }
+
+  function buildPieSvg(slices, size = 190) {
+    const total = slices.reduce((s, x) => s + x.value, 0);
+    if (!total || slices.length === 0) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${size/2 - 12}" fill="#1e293b"/></svg>`;
+    }
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size / 2 - 12;
+    let cumulative = 0;
+    const paths = [];
+
+    slices.forEach((slice, idx) => {
+      const frac = slice.value / total;
+      if (frac >= 0.9999) {
+        paths.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${COLORS[idx % COLORS.length]}"/>`);
+        return;
+      }
+      const startAngle = cumulative * 2 * Math.PI - Math.PI / 2;
+      cumulative += frac;
+      const endAngle = cumulative * 2 * Math.PI - Math.PI / 2;
+      const x1 = cx + r * Math.cos(startAngle);
+      const y1 = cy + r * Math.sin(startAngle);
+      const x2 = cx + r * Math.cos(endAngle);
+      const y2 = cy + r * Math.sin(endAngle);
+      const largeArc = frac > 0.5 ? 1 : 0;
+      const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+      paths.push(`<path d="${d}" fill="${COLORS[idx % COLORS.length]}" stroke="#182338" stroke-width="1.5"/>`);
+    });
+
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${paths.join("")}</svg>`;
+  }
+
+  function renderCharts(enrichedAssets, totalPatrimonio) {
+    const scroller = document.getElementById("chartsScroller");
+
+    const byAsset = enrichedAssets
+      .filter(a => a.metrics.marketValue > 0)
+      .map(a => ({ label: a.ticker, value: a.metrics.marketValue }))
+      .sort((a, b) => b.value - a.value);
+
+    const primaryMap = new Map();
+    const secondaryMap = new Map();
+
+    for (const a of enrichedAssets) {
+      if (a.metrics.marketValue <= 0) continue;
+      const pTag = (a.primaryTag || "Sem Tag Primária").trim();
+      const sTag = (a.secondaryTag || "Sem Tag Secundária").trim();
+      primaryMap.set(pTag, (primaryMap.get(pTag) || 0) + a.metrics.marketValue);
+      secondaryMap.set(sTag, (secondaryMap.get(sTag) || 0) + a.metrics.marketValue);
+    }
+
+    const byPrimary = Array.from(primaryMap.entries())
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
+
+    const bySecondary = Array.from(secondaryMap.entries())
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
+
+    const slides = [
+      { title: "1/3 • Por Ativo (Ticker)", slices: byAsset },
+      { title: "2/3 • Por Tag Primária", slices: byPrimary },
+      { title: "3/3 • Por Tag Secundária", slices: bySecondary }
+    ];
+
+    scroller.innerHTML = slides.map(slide => {
+      const legendHtml = slide.slices.length === 0
+        ? `<div class="hint">Adicione ativos com quantidade e preço para visualizar.</div>`
+        : slide.slices.map((s, idx) => {
+            const pct = totalPatrimonio > 0 ? s.value / totalPatrimonio : 0;
+            return `
+              <div class="legend-item">
+                <div class="legend-left">
+                  <span class="swatch" style="background:${COLORS[idx % COLORS.length]}"></span>
+                  <strong>${escapeHtml(s.label)}</strong>
+                </div>
+                <div style="text-align:right;">
+                  <div>${fmtBRL(s.value)}</div>
+                  <div class="hint" style="margin:0;">${fmtPct(pct)}</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      return `
+        <div class="chart-slide">
+          <div class="pie-wrap">
+            <div style="font-size:0.82rem; font-weight:700; color:#cbd5e1;">${slide.title}</div>
+            ${buildPieSvg(slide.slices, 184)}
+          </div>
+          <div class="legend-list">${legendHtml}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderUpcomingDividends(enrichedAssets) {
+    const upcoming = [];
+    for (const a of enrichedAssets) {
+      for (const ev of a.metrics.validAnnounced) {
+        upcoming.push({
+          assetId: a.id,
+          ticker: a.ticker,
+          label: ev.label,
+          dateCom: ev.dateCom,
+          payDate: ev.payDate,
+          sortDate: ev.sortDate,
+          hasAmount: ev.hasAmount,
+          amountPerShare: ev.amountPerShare,
+          totalForEvent: ev.totalForEvent
+        });
+      }
+    }
+
+    upcoming.sort((a, b) => String(a.sortDate).localeCompare(String(b.sortDate)));
+
+    const badgeEl = document.getElementById("upcomingCountBadge");
+    badgeEl.textContent = String(upcoming.length);
+
+    const listEl = document.getElementById("upcomingDividendsList");
+    if (upcoming.length === 0) {
+      listEl.innerHTML = `<div class="hint">Nenhum provento futuro/anunciado com data cadastrado.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = upcoming.map(ev => {
+      const dateStr = ev.payDate
+        ? `Pagto ${fmtDateBR(ev.payDate)}${ev.dateCom ? ` • Com ${fmtDateBR(ev.dateCom)}` : ""}`
+        : `Data-Com ${fmtDateBR(ev.dateCom)}`;
+
+      const rightStr = ev.hasAmount
+        ? `<strong style="color:var(--accent-2);">${fmtBRL(ev.totalForEvent)}</strong><div class="hint" style="margin:0; text-align:right;">${fmtBRL(ev.amountPerShare)}/ação</div>`
+        : `<span class="hint" style="margin:0;">Aguardando valor</span>`;
+
+      return `
+        <div class="upcoming-item" data-open-asset="${escapeHtml(ev.assetId)}">
+          <div>
+            <strong>${escapeHtml(ev.ticker)}</strong> • <span>${escapeHtml(ev.label)}</span>
+            <div class="hint" style="margin:0;">${dateStr}</div>
+          </div>
+          <div style="text-align:right;">${rightStr}</div>
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll("[data-open-asset]").forEach(el => {
+      el.addEventListener("click", () => openDetailModal(el.dataset.openAsset));
+    });
+  }
+
+  function render() {
+    const enriched = state.assets.map(a => ({ ...a, metrics: computeAssetMetrics(a) }));
+    const totalPatrimonio = enriched.reduce((s, a) => s + a.metrics.marketValue, 0);
+    const totalCost = enriched.reduce((s, a) => s + a.metrics.totalCost, 0);
+    const totalPnl = totalPatrimonio - totalCost;
+    const totalPnlPct = totalCost > 0 ? totalPnl / totalCost : 0;
+
+    const last12m = getLast12MonthsDividends();
+    const total12m = last12m.reduce((s, item) => s + (Number(item.totalAmount) || 0), 0);
+    const monthlyAvg12m = total12m / 12;
+
+    const totalConfirmedAnnounced = enriched.reduce((s, a) => s + a.metrics.confirmedAnnouncedTotal, 0);
+
+    document.getElementById("kpiInvestido").textContent = fmtBRL(totalPatrimonio);
+    document.getElementById("kpiPatrimonioSub").textContent = `Investido: ${fmtBRL(totalCost)} • ${enriched.length} ${enriched.length === 1 ? "ativo" : "ativos"}`;
+
+    document.getElementById("kpiSalarioMedio").textContent = `${fmtBRL(monthlyAvg12m)}/mês`;
+    document.getElementById("kpiTotal12m").textContent = `Total 12m: ${fmtBRL(total12m)} • Ver histórico`;
+
+
+    const syncEl = document.getElementById("syncStatusText");
+    if (state.lastPriceSync) {
+      const dt = new Date(state.lastPriceSync);
+      syncEl.textContent = `Preços ${dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Cache 60m`;
+    } else {
+      syncEl.textContent = "Cotação auto (cache 60m) • Manual";
+    }
+
+    renderCharts(enriched, totalPatrimonio);
+
+    const controlsWrapEl = document.getElementById("assetsControlsWrap");
+    const controlsToggleBtn = document.getElementById("btnToggleAssetsControls");
+    const controlsPillEl = document.getElementById("assetsControlsPill");
+    const filterSummaryEl = document.getElementById("assetsFilterSummaryBadge");
+    const selectSortEl = document.getElementById("selectSortAssets");
+    if (selectSortEl && selectSortEl.value !== currentSortMode) {
+      selectSortEl.value = currentSortMode;
+    }
+
+    const tagSet = new Set();
+    for (const a of enriched) {
+      if (a.primaryTag && a.primaryTag.trim()) tagSet.add(a.primaryTag.trim());
+      if (a.secondaryTag && a.secondaryTag.trim()) tagSet.add(a.secondaryTag.trim());
+    }
+    const allTags = Array.from(tagSet).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    if (selectedTagFilter !== "ALL" && !allTags.includes(selectedTagFilter)) {
+      selectedTagFilter = "ALL";
+    }
+
+    if (controlsWrapEl) {
+      controlsWrapEl.classList.toggle("collapsed", !assetsControlsExpanded);
+    }
+    if (controlsToggleBtn) {
+      controlsToggleBtn.setAttribute("aria-expanded", String(assetsControlsExpanded));
+    }
+    if (controlsPillEl) {
+      controlsPillEl.textContent = assetsControlsExpanded ? "Minimizar" : "Expandir";
+    }
+    if (filterSummaryEl) {
+      const sortShortMap = {
+        default: "Padrão",
+        qty_desc: "Qtd ↓",
+        qty_asc: "Qtd ↑",
+        price_desc: "Preço ↓",
+        price_asc: "Preço ↑",
+        invested_desc: "Investido ↓",
+        invested_asc: "Investido ↑",
+        ceiling_diff_asc: "Abaixo teto",
+        ceiling_diff_desc: "Acima teto"
+      };
+      const tagLabel = selectedTagFilter === "ALL" ? "Todas" : selectedTagFilter;
+      filterSummaryEl.textContent = `${sortShortMap[currentSortMode] || "Padrão"} • ${tagLabel}`;
+    }
+
+    const tagBarEl = document.getElementById("tagFilterBar");
+    if (tagBarEl) {
+      const chips = [
+        `<button type="button" class="filter-chip ${selectedTagFilter === "ALL" ? "active" : ""}" data-tag-filter="ALL">Todas (${enriched.length})</button>`,
+        ...allTags.map(tag => {
+          const count = enriched.filter(a =>
+            (a.primaryTag || "").trim() === tag || (a.secondaryTag || "").trim() === tag
+          ).length;
+          const active = selectedTagFilter === tag;
+          return `<button type="button" class="filter-chip ${active ? "active" : ""}" data-tag-filter="${escapeHtml(tag)}">${escapeHtml(tag)} (${count})</button>`;
+        })
+      ];
+      tagBarEl.innerHTML = chips.join("");
+      tagBarEl.querySelectorAll("[data-tag-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedTagFilter = btn.dataset.tagFilter;
+          persistUiPrefs();
+          render();
+        });
+      });
+    }
+
+    let filtered = selectedTagFilter === "ALL"
+      ? enriched.slice()
+      : enriched.filter(a =>
+          (a.primaryTag || "").trim() === selectedTagFilter ||
+          (a.secondaryTag || "").trim() === selectedTagFilter
+        );
+
+    const sortMap = {
+      qty_desc: (a, b) => (b.metrics.totalQty || 0) - (a.metrics.totalQty || 0),
+      qty_asc: (a, b) => (a.metrics.totalQty || 0) - (b.metrics.totalQty || 0),
+      price_desc: (a, b) => (Number(b.currentPrice) || 0) - (Number(a.currentPrice) || 0),
+      price_asc: (a, b) => (Number(a.currentPrice) || 0) - (Number(b.currentPrice) || 0),
+      invested_desc: (a, b) => (b.metrics.totalCost || 0) - (a.metrics.totalCost || 0),
+      invested_asc: (a, b) => (a.metrics.totalCost || 0) - (b.metrics.totalCost || 0),
+      ceiling_diff_asc: (a, b) => {
+        const va = a.metrics.ceilingDiffPct;
+        const vb = b.metrics.ceilingDiffPct;
+        if (va === null && vb === null) return 0;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        return va - vb;
+      },
+      ceiling_diff_desc: (a, b) => {
+        const va = a.metrics.ceilingDiffPct;
+        const vb = b.metrics.ceilingDiffPct;
+        if (va === null && vb === null) return 0;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        return vb - va;
+      }
+    };
+
+    if (sortMap[currentSortMode]) {
+      filtered.sort(sortMap[currentSortMode]);
+    }
+
+    const listEl = document.getElementById("assetList");
+    if (enriched.length === 0) {
+      listEl.innerHTML = `<div class="hint">Nenhum ativo cadastrado. Abra o <strong>Menu</strong> e toque em <strong>+ Ativo</strong> para começar.</div>`;
+      return;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="hint">Nenhum ativo encontrado para a tag <strong>${escapeHtml(selectedTagFilter)}</strong>.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(a => {
+      const m = a.metrics;
+      let tetoBadge = `<span class="status-teto teto-na">Preço Teto: configure histórico</span>`;
+      if (m.ceilingPrice !== null && a.currentPrice > 0) {
+        const pctStr = m.ceilingDiffPct !== null
+          ? `${m.ceilingDiffPct <= 0 ? "" : "+"}${fmtPct(m.ceilingDiffPct)} vs teto`
+          : "";
+        if (a.currentPrice <= m.ceilingPrice) {
+          tetoBadge = `<span class="status-teto teto-buy">Abaixo do Teto (${fmtBRL(m.ceilingPrice)} • ${pctStr})</span>`;
+        } else {
+          tetoBadge = `<span class="status-teto teto-above">Acima do Teto (${fmtBRL(m.ceilingPrice)} • ${pctStr})</span>`;
+        }
+      }
+
+      const announcedHtml = m.validAnnounced.length === 0
+        ? ""
+        : `<div class="announced-box">
+            <strong style="font-size:0.72rem; color:var(--muted); text-transform:uppercase;">Proventos Anunciados</strong>
+            ${m.validAnnounced.map(ev => {
+              if (!ev.hasAmount) {
+                return `<div class="announced-line">
+                  <span>${escapeHtml(ev.label)} • <strong>${escapeHtml(ev.displayDate)}</strong></span>
+                  <span class="hint" style="margin:0;">Valor não anunciado</span>
+                </div>`;
+              }
+              return `<div class="announced-line">
+                <span>${escapeHtml(ev.label)} • <strong>${escapeHtml(ev.displayDate)}</strong> (${fmtBRL(ev.amountPerShare)}/ação)</span>
+                <strong style="color:var(--accent-2);">${fmtBRL(ev.totalForEvent)}</strong>
+              </div>`;
+            }).join("")}
+          </div>`;
+
+      const isCardExpanded = !!expandedAssetCards[a.id];
+      return `
+        <article class="asset-card ${isCardExpanded ? "expanded" : ""}" data-id="${escapeHtml(a.id)}">
+          <div class="asset-top">
+            <div>
+              <div class="ticker">${escapeHtml(a.ticker)}</div>
+              <div class="tags-row">
+                <span class="tag-pill">${escapeHtml(a.primaryTag || "Sem Tag 1")}</span>
+                <span class="tag-pill">${escapeHtml(a.secondaryTag || "Sem Tag 2")}</span>
+              </div>
+            </div>
+            <div class="asset-top-right">
+              <div style="text-align:right;">
+                <div style="font-weight:700; font-size:1rem;">${fmtBRL(a.currentPrice)}</div>
+                <div class="hint" style="margin:0;">PM: ${fmtBRL(m.avgPrice)}</div>
+                ${m.ceilingDiffPct !== null ? `<span class="teto-quick-pill ${a.currentPrice <= m.ceilingPrice ? "teto-buy" : "teto-above"}">${m.ceilingDiffPct <= 0 ? "" : "+"}${fmtPct(m.ceilingDiffPct)} teto</span>` : ""}
+              </div>
+              <button type="button" class="asset-expand-btn" data-toggle-card="${escapeHtml(a.id)}" aria-expanded="${isCardExpanded}" title="${isCardExpanded ? "Recolher detalhes" : "Expandir detalhes"}">${isCardExpanded ? "▴" : "▾"}</button>
+            </div>
+          </div>
+
+          <div class="asset-extra-details">
+            <div class="hint" style="margin:0;">Qtd: ${m.totalQty} • PM: ${fmtBRL(m.avgPrice)}</div>
+            <div class="metrics-mini">
+              <div><span>Total Investido</span><strong>${fmtBRL(m.totalCost)}</strong></div>
+              <div><span>Total Dividendos (Desde o início)</span><strong style="color:var(--accent-2);">${fmtBRL(m.receivedAllTimeTotal)}</strong></div>
+              <div><span>Recebido 12m (Média)</span><strong>${fmtBRL(m.received12mTotal)} (${fmtBRL(m.received12mMonthlyAvg)}/m)</strong></div>
+            </div>
+            <div>${tetoBadge}</div>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll("[data-toggle-card]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.toggleCard;
+        expandedAssetCards[id] = !expandedAssetCards[id];
+        render();
+      });
+    });
+
+    listEl.querySelectorAll(".asset-card").forEach(card => {
+      card.addEventListener("click", () => openDetailModal(card.dataset.id));
+    });
+  }
+
+  function openDivHistoryModal() {
+    const items = getLast12MonthsDividends();
+    const total12m = items.reduce((s, item) => s + (Number(item.totalAmount) || 0), 0);
+    const avgMonthly = total12m / 12;
+
+    document.getElementById("divHistorySubtitle").textContent =
+      `Média: ${fmtBRL(avgMonthly)}/mês • Total 12 meses: ${fmtBRL(total12m)} (${items.length} ${items.length === 1 ? "lançamento" : "lançamentos"})`;
+
+    const selectEl = document.getElementById("selectDivTicker");
+    const tickers = state.assets.map(a => a.ticker).filter(Boolean);
+    selectEl.innerHTML = tickers.length > 0
+      ? tickers.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")
+      : `<option value="CARTEIRA">CARTEIRA</option>`;
+
+    const listEl = document.getElementById("divHistoryList");
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="hint">Nenhum dividendo registrado nos últimos 12 meses. Toque em <strong>+ Adicionar dividendo</strong> para lançar.</div>`;
+    } else {
+      listEl.innerHTML = items.map(item => `
+        <div class="div-entry">
+          <div>
+            <strong>${escapeHtml(item.ticker || "ATIVO")}</strong>
+            <span class="hint" style="margin-left:6px;">${fmtDateBR(item.date)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong style="color:var(--accent-2);">${fmtBRL(Number(item.totalAmount) || 0)}</strong>
+            <button type="button" class="danger-outline" data-del-div="${escapeHtml(item.id)}" style="padding:4px 8px; font-size:0.72rem;">Excluir</button>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-del-div]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.receivedDividends = (state.receivedDividends || []).filter(r => r.id !== btn.dataset.delDiv);
+          saveState();
+          render();
+          openDivHistoryModal();
+          showToast("Lançamento removido");
+        });
+      });
+    }
+
+    document.getElementById("divHistoryModal").classList.add("open");
+    syncBodyScrollLock();
+  }
+
+  function closeDivHistoryModal() {
+    document.getElementById("addDivDrawer").classList.remove("open");
+    document.getElementById("divHistoryModal").classList.remove("open");
+    syncBodyScrollLock();
+  }
+
+  function parsePositivePrice(raw) {
+    if (raw === null || raw === undefined || raw === "") return null;
+    const price = typeof raw === "number" ? raw : Number(String(raw).replace(",", "."));
+    return price && !Number.isNaN(price) && price > 0 ? Number(price.toFixed(2)) : null;
+  }
+
+  function extractPriceFromBrapiJson(data) {
+    const item = data && Array.isArray(data.results) ? data.results[0] : null;
+    if (!item) return null;
+    return parsePositivePrice(
+      item.regularMarketPrice ?? item.close ?? item.regularMarketPreviousClose ?? item.price ?? null
+    );
+  }
+
+  function extractPriceFromYahooJson(data) {
+    // Suporta formato chart v8
+    const result = data && data.chart && Array.isArray(data.chart.result) ? data.chart.result[0] : null;
+    const meta = result ? result.meta : null;
+    if (meta) {
+      const fromMeta = parsePositivePrice(
+        meta.regularMarketPrice ?? meta.previousClose ?? meta.chartPreviousClose ?? null
+      );
+      if (fromMeta) return fromMeta;
+    }
+    // Fallback para último fechamento na série `quote` se meta não trouxer regularMarketPrice
+    const closes = result && result.indicators && Array.isArray(result.indicators.quote) && result.indicators.quote[0]
+      ? result.indicators.quote[0].close
+      : null;
+    if (Array.isArray(closes)) {
+      for (let i = closes.length - 1; i >= 0; i--) {
+        const p = parsePositivePrice(closes[i]);
+        if (p) return p;
+      }
+    }
+    // Suporta formato quoteResponse v7
+    const qItem = data && data.quoteResponse && Array.isArray(data.quoteResponse.result)
+      ? data.quoteResponse.result[0]
+      : null;
+    if (qItem) {
+      return parsePositivePrice(
+        qItem.regularMarketPrice ?? qItem.regularMarketPreviousClose ?? qItem.postMarketPrice ?? null
+      );
+    }
+    return null;
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, { cache: "no-store", signal: controller.signal });
+      if (!resp.ok) return null;
+      const txt = await resp.text();
+      if (!txt) return null;
+      try {
+        return JSON.parse(txt);
+      } catch (_) {
+        // Alguns proxies retornam JSON embrulhado em { contents: "..." }
+        return null;
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchQuoteFromSources(ticker) {
+    const cleanTicker = String(ticker || "").trim().toUpperCase();
+    if (!cleanTicker) return { price: null, reason: "ticker vazio" };
+
+    const candidates = cleanTicker.endsWith(".SA")
+      ? [cleanTicker, cleanTicker.slice(0, -3)]
+      : [`${cleanTicker}.SA`, cleanTicker];
+
+    // 1. brapi.dev direto
+    for (const sym of candidates) {
+      const brapiDirect = await fetchJsonWithTimeout(`https://brapi.dev/api/quote/${encodeURIComponent(sym)}`);
+      const pBrapi = extractPriceFromBrapiJson(brapiDirect);
+      if (pBrapi) return { price: pBrapi, source: "brapi" };
+    }
+
+    // 2. Yahoo Finance direto (query1 / query2)
+    for (const sym of candidates) {
+      for (const host of ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]) {
+        const yfDirect = await fetchJsonWithTimeout(
+          `https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`
+        );
+        const pYf = extractPriceFromYahooJson(yfDirect);
+        if (pYf) return { price: pYf, source: "yahoo" };
+      }
+    }
+
+    // 3. Rotas alternativas via proxy público quando há bloqueio CORS ou file://
+    const primarySym = candidates[0];
+    const brapiSym = cleanTicker.endsWith(".SA") ? cleanTicker.slice(0, -3) : cleanTicker;
+    const rawYahooChart = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(primarySym)}?range=5d&interval=1d`;
+    const rawYahooQuote = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(primarySym)}`;
+    const rawBrapi = `https://brapi.dev/api/quote/${encodeURIComponent(brapiSym)}`;
+
+    const proxyEntries = [
+      { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(rawBrapi)}`, parser: extractPriceFromBrapiJson, source: "allorigins-brapi" },
+      { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(rawYahooChart)}`, parser: extractPriceFromYahooJson, source: "allorigins-yahoo-chart" },
+      { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(rawYahooQuote)}`, parser: extractPriceFromYahooJson, source: "allorigins-yahoo-quote" },
+      { url: `https://corsproxy.io/?${encodeURIComponent(rawYahooChart)}`, parser: extractPriceFromYahooJson, source: "corsproxy-yahoo" }
+    ];
+
+    for (const entry of proxyEntries) {
+      const json = await fetchJsonWithTimeout(entry.url, 9000);
+      const pProxy = entry.parser(json);
+      if (pProxy) return { price: pProxy, source: entry.source };
+    }
+
+    return { price: null, reason: "sem resposta das fontes de cotação" };
+  }
+
+  let isSyncingPrices = false;
+
+  async function syncPrices(force = false, silent = false) {
+    if (isSyncingPrices) return;
+    if (state.assets.length === 0) {
+      if (!silent) showToast("Nenhum ativo para atualizar");
+      return;
+    }
+
+    isSyncingPrices = true;
+    const now = Date.now();
+    const btn = document.getElementById("btnSyncPrices");
+    const syncEl = document.getElementById("syncStatusText");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Atualizando...";
+    }
+    if (syncEl) {
+      syncEl.textContent = "Atualizando cotações...";
+    }
+
+    let updatedCount = 0;
+    let cachedCount = 0;
+    let failedTickers = [];
+
+    for (const asset of state.assets) {
+      const ticker = (asset.ticker || "").trim().toUpperCase();
+      if (!ticker) continue;
+
+      const lastTs = asset.lastPriceUpdatedAt ? new Date(asset.lastPriceUpdatedAt).getTime() : 0;
+      if (!force && lastTs && (now - lastTs) < CACHE_TTL_MS && Number(asset.currentPrice) > 0) {
+        cachedCount++;
+        continue;
+      }
+
+      const quoteRes = await fetchQuoteFromSources(ticker);
+      const price = quoteRes && quoteRes.price;
+      if (price && price > 0) {
+        asset.currentPrice = price;
+        asset.lastPriceUpdatedAt = new Date().toISOString();
+        updatedCount++;
+      } else {
+        failedTickers.push(ticker);
+      }
+    }
+
+    if (updatedCount > 0 || cachedCount > 0) {
+      state.lastPriceSync = new Date().toISOString();
+    }
+    saveState();
+    render();
+
+    isSyncingPrices = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Atualizar Preços";
+    }
+
+    if (!silent || failedTickers.length > 0) {
+      if (failedTickers.length === 0) {
+        if (!silent) showToast(`Cotações atualizadas: ${updatedCount} nova(s), ${cachedCount} em cache`);
+      } else if (updatedCount > 0) {
+        showToast(`Atualizadas: ${updatedCount}. Falha em: ${failedTickers.join(", ")}`);
+      } else {
+        showToast(`Não foi possível obter cotação automática para ${failedTickers.join(", ")} (edite o preço no ativo)`);
+      }
+    }
+  }
+
+  function closeDrawer() {
+    const drawer = document.getElementById("headerDrawer");
+    const trigger = document.getElementById("btnToggleMenu");
+    drawer.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+
+  function openNewAssetModal() {
+    closeDrawer();
+    activeAssetId = null;
+    pendingPurchaseDeleteId = null;
+    pendingAssetDelete = false;
+    document.getElementById("modalTitle").textContent = "Novo Ativo";
+    document.getElementById("modalSubtitle").textContent = "Cotação pode ser buscada automaticamente; compras, dividendos, histórico e proventos você preenche";
+
+    document.getElementById("modalBody").innerHTML = `
+      <form id="newAssetForm" class="form-grid two-col">
+        <label>Ticker B3 *
+          <div class="ticker-suggest-wrap">
+            <input type="text" name="ticker" id="inputNewTicker" placeholder="Ex: ISAE4, BBAS3" required autocomplete="off" style="text-transform:uppercase;" />
+            <div class="ticker-suggest-list" id="tickerSuggestList" role="listbox" aria-label="Sugestões de tickers"></div>
+          </div>
+        </label>
+        <label>Cotação Atual (R$)
+          <input type="number" step="0.01" min="0" name="currentPrice" placeholder="0,00" />
+        </label>
+        <label>Tag Primária (mais usadas primeiro ou nova)
+          ${renderTagSelectorHtml("primaryTag", "primaryTag", "", "dlNewPrimaryTag", "Ex: Bancos, Energia")}
+        </label>
+        <label>Tag Secundária (mais usadas primeiro ou nova)
+          ${renderTagSelectorHtml("secondaryTag", "secondaryTag", "", "dlNewSecondaryTag", "Ex: Barsi, Longo Prazo")}
+        </label>
+        <label>Quantidade Inicial
+          <input type="number" step="1" min="0" name="initQty" placeholder="Ex: 100" />
+        </label>
+        <label>Preço Médio / Compra (R$)
+          <input type="number" step="0.01" min="0" name="initPrice" placeholder="Ex: 28,50" />
+        </label>
+        <label>Data da Compra
+          <input type="date" name="initDate" value="${new Date().toISOString().slice(0,10)}" />
+        </label>
+        <label>Yield Alvo Teto (%)
+          <input type="number" step="0.1" min="0.1" max="50" name="yieldTargetPct" value="6.0" />
+        </label>
+        <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+          <button type="submit" class="success">Salvar Ativo</button>
+        </div>
+      </form>
+    `;
+
+    bindTagPickers(document.getElementById("newAssetForm"));
+    bindTickerAutocomplete(
+      document.getElementById("inputNewTicker"),
+      document.getElementById("tickerSuggestList")
+    );
+    document.getElementById("newAssetForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const ticker = String(fd.get("ticker") || "").trim().toUpperCase();
+      if (!ticker) return;
+
+      const qty = Number(fd.get("initQty")) || 0;
+      const buyPrice = Number(fd.get("initPrice")) || 0;
+      const currentPrice = Number(fd.get("currentPrice")) || buyPrice || 0;
+      const targetPct = Number(fd.get("yieldTargetPct")) || 6.0;
+
+      const newAsset = {
+        id: `${ticker.toLowerCase()}_${Date.now()}`,
+        ticker,
+        primaryTag: String(fd.get("primaryTag") || "").trim() || "Geral",
+        secondaryTag: String(fd.get("secondaryTag") || "").trim() || "Carteira",
+        currentPrice,
+        lastPriceUpdatedAt: null,
+        yieldTarget: targetPct / 100,
+        purchases: qty > 0 ? [{
+          id: `p_${Date.now()}`,
+          date: String(fd.get("initDate") || new Date().toISOString().slice(0,10)),
+          qty,
+          price: buyPrice
+        }] : [],
+        dividendsHistory: [],
+        announcedDividends: []
+      };
+
+      state.assets.push(newAsset);
+      saveState();
+      render();
+      closeDetailModal();
+      showToast(`${ticker} adicionado — buscando cotação...`);
+      syncPrices(true, false);
+    });
+
+    document.getElementById("detailModal").classList.add("open");
+    syncBodyScrollLock();
+  }
+
+  function openDetailModal(assetId) {
+    const asset = state.assets.find(a => a.id === assetId);
+    if (!asset) return;
+    activeAssetId = asset.id;
+
+    const m = computeAssetMetrics(asset);
+    document.getElementById("modalTitle").textContent = `${asset.ticker} — Detalhes e Edição`;
+    document.getElementById("modalSubtitle").textContent = `Qtd: ${m.totalQty} • PM: ${fmtBRL(m.avgPrice)} • Div. Total: ${fmtBRL(m.receivedAllTimeTotal)} • Teto Barsi: ${m.ceilingPrice !== null ? fmtBRL(m.ceilingPrice) : "—"}`;
+
+    const purchasesHtml = (asset.purchases || []).map(p => {
+      const isConfirming = pendingPurchaseDeleteId === p.id;
+      return `
+        <div class="row-item">
+          <span><strong>${p.qty}</strong> ações a <strong>${fmtBRL(Number(p.price) || 0)}</strong> (${fmtDateBR(p.date) || "sem data"})</span>
+          <button type="button" class="danger-outline" data-ask-del-purchase="${p.id}" style="padding:4px 8px; font-size:0.74rem;">Remover</button>
+          ${isConfirming ? `
+            <div class="confirm-bar">
+              <span>Confirmar exclusão desta compra?</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="ghost" data-cancel-del-purchase style="padding:3px 8px; font-size:0.72rem;">Cancelar</button>
+                <button type="button" class="danger-outline" data-confirm-del-purchase="${p.id}" style="padding:3px 8px; font-size:0.72rem; background:rgba(248,113,113,0.18);">Confirmar</button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }).join("") || `<div class="hint">Nenhuma compra lançada.</div>`;
+
+    const assetDivs12m = getLast12MonthsDividends(asset.ticker);
+    const assetDivsHtml = assetDivs12m.map(item => `
+      <div class="row-item">
+        <span><strong>${fmtDateBR(item.date)}</strong>: <strong style="color:var(--accent-2);">${fmtBRL(Number(item.totalAmount) || 0)}</strong></span>
+        <button type="button" class="danger-outline" data-del-asset-div="${escapeHtml(item.id)}" style="padding:4px 8px; font-size:0.74rem;">Excluir</button>
+      </div>
+    `).join("") || `<div class="hint">Nenhum dividendo recebido de ${escapeHtml(asset.ticker)} nos últimos 12 meses.</div>`;
+
+    const histCount = (asset.dividendsHistory || []).length;
+    const histHtml = (asset.dividendsHistory || []).map(h => `
+      <div class="row-item">
+        <span>
+          <strong>Ano ${h.year}</strong>: ${fmtBRL(Number(h.amountPerShare) || 0)}/ação
+          ${h.nonRecurring ? `<span class="badge warn" style="margin-left:6px;">Não recorrente</span>` : `<span class="badge ok" style="margin-left:6px;">Recorrente</span>`}
+        </span>
+        <button type="button" class="danger-outline" data-del-hist="${h.id}" style="padding:4px 8px; font-size:0.74rem;">Excluir</button>
+      </div>
+    `).join("") || `<div class="hint">Nenhum histórico anual cadastrado para o Preço Teto Barsi.</div>`;
+
+    const annCount = (asset.announcedDividends || []).length;
+    const annHtml = (asset.announcedDividends || []).map(ev => {
+      const refDate = ev.dateCom || ev.payDate || "";
+      const hasAmount = ev.amountPerShare !== null && ev.amountPerShare !== undefined && ev.amountPerShare !== "" && !Number.isNaN(Number(ev.amountPerShare)) && Number(ev.amountPerShare) > 0;
+      let summary = "Oculto (sem data anunciada)";
+      if (refDate.trim()) {
+        summary = hasAmount
+          ? `${escapeHtml(ev.label || "Anunciado")} • Data-Com: ${fmtDateBR(ev.dateCom) || "—"} • Pagto: ${fmtDateBR(ev.payDate) || "—"} • ${fmtBRL(Number(ev.amountPerShare))}/ação`
+          : `${escapeHtml(ev.label || "Anunciado")} • Só data (${fmtDateBR(ev.dateCom) || fmtDateBR(ev.payDate)}) • Sem valor`;
+      }
+      return `
+        <div class="row-item">
+          <span>${summary}</span>
+          <button type="button" class="danger-outline" data-del-ann="${ev.id}" style="padding:4px 8px; font-size:0.74rem;">Excluir</button>
+        </div>
+      `;
+    }).join("") || `<div class="hint">Nenhum provento anunciado cadastrado.</div>`;
+
+    const isAssetDivOpen = !!expandedAssetSections.blockAssetDiv;
+    const isHistOpen = !!expandedAssetSections.blockHist;
+    const isAnnOpen = !!expandedAssetSections.blockAnn;
+
+    document.getElementById("modalBody").innerHTML = `
+      <form id="editAssetMetaForm" class="form-grid two-col">
+        <label>Cotação Atual (R$)
+          <input type="number" step="0.01" min="0" name="currentPrice" value="${asset.currentPrice ?? 0}" />
+        </label>
+        <label>Yield Alvo Preço Teto (%)
+          <input type="number" step="0.1" min="0.1" max="50" name="yieldTargetPct" value="${((asset.yieldTarget || 0.06) * 100).toFixed(1)}" />
+        </label>
+        <label>Tag Primária (mais usadas primeiro ou nova)
+          ${renderTagSelectorHtml("primaryTag", "primaryTag", asset.primaryTag || "", "dlEditPrimaryTag", "Ex: Bancos, Energia")}
+        </label>
+        <label>Tag Secundária (mais usadas primeiro ou nova)
+          ${renderTagSelectorHtml("secondaryTag", "secondaryTag", asset.secondaryTag || "", "dlEditSecondaryTag", "Ex: Barsi, Longo Prazo")}
+        </label>
+        <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnDeleteAsset" class="danger-outline">Excluir Ativo</button>
+          <button type="submit" class="primary">Salvar Alterações</button>
+        </div>
+        ${pendingAssetDelete ? `
+          <div class="confirm-bar" style="grid-column: 1 / -1;">
+            <span>Tem certeza que deseja excluir <strong>${escapeHtml(asset.ticker)}</strong> e suas compras/histórico?</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="btnCancelDeleteAsset" class="ghost" style="padding:4px 10px; font-size:0.74rem;">Cancelar</button>
+              <button type="button" id="btnConfirmDeleteAsset" class="danger-outline" style="padding:4px 10px; font-size:0.74rem; background:rgba(248,113,113,0.22);">Confirmar Exclusão</button>
+            </div>
+          </div>
+        ` : ""}
+      </form>
+
+      <div class="sub-block">
+        <h3 style="margin:0 0 8px; font-size:0.88rem;">1. Compras (Preço Médio e Quantidade)</h3>
+        <form id="addPurchaseForm" class="form-grid three-col">
+          <label>Data <input type="date" name="date" value="${new Date().toISOString().slice(0,10)}" required /></label>
+          <label>Quantidade <input type="number" step="1" min="1" name="qty" placeholder="100" required /></label>
+          <label>Preço Unitário (R$) <input type="number" step="0.01" min="0.01" name="price" placeholder="30,00" required /></label>
+          <div style="grid-column: 1 / -1;"><button type="submit" class="success">+ Adicionar Compra</button></div>
+        </form>
+        <div style="margin-top:8px;">${purchasesHtml}</div>
+      </div>
+
+      <div class="sub-block ${isAssetDivOpen ? "" : "collapsed"}" id="blockAssetDiv">
+        <button type="button" class="sub-block-toggle" data-toggle-block="blockAssetDiv" aria-expanded="${isAssetDivOpen}">
+          <span>Dividendos Recebidos de ${escapeHtml(asset.ticker)} (${assetDivs12m.length} em 12m)</span>
+          <span class="badge">${isAssetDivOpen ? "Fechar" : "Abrir"}</span>
+        </button>
+        <div class="sub-block-body">
+          <div class="hint" style="margin-top:0; margin-bottom:8px;">
+            Total desde o início: <strong style="color:var(--accent-2);">${fmtBRL(m.receivedAllTimeTotal)}</strong> (${m.receivedAllTimeCount} ${m.receivedAllTimeCount === 1 ? "lançamento" : "lançamentos"}) • 12m: <strong>${fmtBRL(m.received12mTotal)}</strong> (${fmtBRL(m.received12mMonthlyAvg)}/mês).
+          </div>
+          <form id="addAssetReceivedDivForm" class="form-grid two-col">
+            <label>Data Pagamento <input type="date" name="date" value="${new Date().toISOString().slice(0,10)}" required /></label>
+            <label>Valor Total Recebido (R$) <input type="number" step="0.01" min="0.01" name="totalAmount" placeholder="0,00" required /></label>
+            <div style="grid-column: 1 / -1;"><button type="submit" class="success">+ Adicionar Dividendo Recebido</button></div>
+          </form>
+          <div style="margin-top:8px;">${assetDivsHtml}</div>
+        </div>
+      </div>
+
+      <div class="sub-block ${isHistOpen ? "" : "collapsed"}" id="blockHist">
+        <button type="button" class="sub-block-toggle" data-toggle-block="blockHist" aria-expanded="${isHistOpen}">
+          <span>2. Histórico Anual de Proventos (${histCount})</span>
+          <span class="badge">${isHistOpen ? "Fechar" : "Abrir"}</span>
+        </button>
+        <div class="sub-block-body">
+          <form id="addHistForm" class="form-grid three-col">
+            <label>Ano <input type="number" min="1990" max="2040" name="year" value="2025" required /></label>
+            <label>Total Pago/Ação (R$) <input type="number" step="0.0001" min="0" name="amountPerShare" placeholder="1,50" required /></label>
+            <label class="inline-check" style="justify-content:flex-start; padding-top:18px;">
+              <input type="checkbox" name="nonRecurring" /> Não recorrente
+            </label>
+            <div style="grid-column: 1 / -1;"><button type="submit" class="success">+ Adicionar Ano</button></div>
+          </form>
+          <div style="margin-top:8px;">${histHtml}</div>
+        </div>
+      </div>
+
+      <div class="sub-block ${isAnnOpen ? "" : "collapsed"}" id="blockAnn">
+        <button type="button" class="sub-block-toggle" data-toggle-block="blockAnn" aria-expanded="${isAnnOpen}">
+          <span>3. Proventos Anunciados (${annCount})</span>
+          <span class="badge">${isAnnOpen ? "Fechar" : "Abrir"}</span>
+        </button>
+        <div class="sub-block-body">
+          <div class="hint" style="margin-top:0; margin-bottom:8px;">
+            Sem data = não exibe nada. Só data (valor vazio) = exibe apenas a data. Data + valor = exibe data, valor e calcula total.
+          </div>
+          <form id="addAnnForm" class="form-grid two-col">
+            <label>Descrição <input type="text" name="label" placeholder="Ex: Dividendo / JCP" /></label>
+            <label>Valor por Ação (R$) — deixe vazio se só há data <input type="number" step="0.0001" min="0" name="amountPerShare" placeholder="Opcional" /></label>
+            <label>Data-Com <input type="date" name="dateCom" /></label>
+            <label>Data de Pagamento <input type="date" name="payDate" /></label>
+            <div style="grid-column: 1 / -1;"><button type="submit" class="success">+ Adicionar Anúncio</button></div>
+          </form>
+          <div style="margin-top:8px;">${annHtml}</div>
+        </div>
+      </div>
+    `;
+
+    document.querySelectorAll("[data-toggle-block]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const blockId = btn.dataset.toggleBlock;
+        const target = document.getElementById(blockId);
+        if (!target) return;
+        const isCollapsed = target.classList.toggle("collapsed");
+        expandedAssetSections[blockId] = !isCollapsed;
+        btn.setAttribute("aria-expanded", String(!isCollapsed));
+        const pill = btn.querySelector(".badge");
+        if (pill) pill.textContent = isCollapsed ? "Abrir" : "Fechar";
+      });
+    });
+
+    document.getElementById("editAssetMetaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      asset.currentPrice = Number(fd.get("currentPrice")) || 0;
+      asset.yieldTarget = (Number(fd.get("yieldTargetPct")) || 6.0) / 100;
+      asset.primaryTag = String(fd.get("primaryTag") || "").trim() || "Geral";
+      asset.secondaryTag = String(fd.get("secondaryTag") || "").trim() || "Carteira";
+      saveState();
+      render();
+      openDetailModal(asset.id);
+      showToast("Alterações salvas");
+    });
+
+    bindTagPickers(document.getElementById("editAssetMetaForm"));
+
+    document.getElementById("btnDeleteAsset").addEventListener("click", () => {
+      pendingAssetDelete = true;
+      openDetailModal(asset.id);
+    });
+
+    const btnCancelDelAsset = document.getElementById("btnCancelDeleteAsset");
+    if (btnCancelDelAsset) {
+      btnCancelDelAsset.addEventListener("click", () => {
+        pendingAssetDelete = false;
+        openDetailModal(asset.id);
+      });
+    }
+
+    const btnConfirmDelAsset = document.getElementById("btnConfirmDeleteAsset");
+    if (btnConfirmDelAsset) {
+      btnConfirmDelAsset.addEventListener("click", () => {
+        pendingAssetDelete = false;
+        state.assets = state.assets.filter(a => a.id !== asset.id);
+        saveState();
+        render();
+        closeDetailModal();
+        showToast(`${asset.ticker} removido`);
+      });
+    }
+
+    document.getElementById("addPurchaseForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      asset.purchases = asset.purchases || [];
+      asset.purchases.push({
+        id: `p_${Date.now()}`,
+        date: String(fd.get("date") || ""),
+        qty: Number(fd.get("qty")) || 0,
+        price: Number(fd.get("price")) || 0
+      });
+      pendingPurchaseDeleteId = null;
+      saveState();
+      render();
+      openDetailModal(asset.id);
+    });
+
+    document.getElementById("addAssetReceivedDivForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const date = String(fd.get("date") || "").trim();
+      const totalAmount = Number(fd.get("totalAmount")) || 0;
+      if (!date || totalAmount <= 0) return;
+
+      state.receivedDividends = state.receivedDividends || [];
+      state.receivedDividends.push({
+        id: `r_${Date.now()}`,
+        date,
+        ticker: asset.ticker,
+        totalAmount
+      });
+      saveState();
+      render();
+      openDetailModal(asset.id);
+      showToast(`Dividendo de ${asset.ticker} adicionado ao histórico 12m`);
+    });
+
+    document.querySelectorAll("[data-del-asset-div]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.receivedDividends = (state.receivedDividends || []).filter(r => r.id !== btn.dataset.delAssetDiv);
+        saveState();
+        render();
+        openDetailModal(asset.id);
+        showToast("Dividendo removido");
+      });
+    });
+
+    document.getElementById("addHistForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      asset.dividendsHistory = asset.dividendsHistory || [];
+      asset.dividendsHistory.push({
+        id: `h_${Date.now()}`,
+        year: Number(fd.get("year")) || new Date().getFullYear(),
+        amountPerShare: Number(fd.get("amountPerShare")) || 0,
+        nonRecurring: fd.get("nonRecurring") === "on"
+      });
+      saveState();
+      render();
+      openDetailModal(asset.id);
+    });
+
+    document.getElementById("addAnnForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const rawAmt = String(fd.get("amountPerShare") || "").trim();
+      const parsedAmt = rawAmt === "" ? null : Number(rawAmt);
+      asset.announcedDividends = asset.announcedDividends || [];
+      asset.announcedDividends.push({
+        id: `a_${Date.now()}`,
+        label: String(fd.get("label") || "Provento Anunciado").trim(),
+        dateCom: String(fd.get("dateCom") || "").trim(),
+        payDate: String(fd.get("payDate") || "").trim(),
+        amountPerShare: parsedAmt !== null && !Number.isNaN(parsedAmt) && parsedAmt > 0 ? parsedAmt : null
+      });
+      saveState();
+      render();
+      openDetailModal(asset.id);
+    });
+
+    document.querySelectorAll("[data-ask-del-purchase]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pendingPurchaseDeleteId = btn.dataset.askDelPurchase;
+        openDetailModal(asset.id);
+      });
+    });
+
+    document.querySelectorAll("[data-cancel-del-purchase]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pendingPurchaseDeleteId = null;
+        openDetailModal(asset.id);
+      });
+    });
+
+    document.querySelectorAll("[data-confirm-del-purchase]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.confirmDelPurchase;
+        asset.purchases = (asset.purchases || []).filter(p => p.id !== delId);
+        pendingPurchaseDeleteId = null;
+        saveState();
+        render();
+        openDetailModal(asset.id);
+        showToast("Compra removida");
+      });
+    });
+
+    document.querySelectorAll("[data-del-hist]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        asset.dividendsHistory = (asset.dividendsHistory || []).filter(h => h.id !== btn.dataset.delHist);
+        saveState();
+        render();
+        openDetailModal(asset.id);
+      });
+    });
+
+    document.querySelectorAll("[data-del-ann]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        asset.announcedDividends = (asset.announcedDividends || []).filter(ev => ev.id !== btn.dataset.delAnn);
+        saveState();
+        render();
+        openDetailModal(asset.id);
+      });
+    });
+
+    document.getElementById("detailModal").classList.add("open");
+  }
+
+  function closeDetailModal() {
+    pendingPurchaseDeleteId = null;
+    pendingAssetDelete = false;
+    document.getElementById("detailModal").classList.remove("open");
+    syncBodyScrollLock();
+    activeAssetId = null;
+  }
+
+  function openBackupModal() {
+    closeDrawer();
+    document.getElementById("jsonPreview").value = JSON.stringify(state, null, 2);
+    document.getElementById("backupModal").classList.add("open");
+    syncBodyScrollLock();
+  }
+
+  function closeBackupModal() {
+    document.getElementById("backupModal").classList.remove("open");
+    syncBodyScrollLock();
+  }
+
+  function getSortedTagsByUsage(fieldName) {
+    const counts = new Map();
+    for (const a of (state.assets || [])) {
+      const val = String((a && a[fieldName]) || "").trim();
+      if (!val) continue;
+      counts.set(val, (counts.get(val) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        return a[0].localeCompare(b[0], "pt-BR");
+      })
+      .map(([tag, count]) => ({ tag, count }));
+  }
+
+  function renderTagSelectorHtml(fieldName, inputName, currentValue, listId, placeholderText) {
+    const options = getSortedTagsByUsage(fieldName);
+    const chipsHtml = options.length === 0
+      ? `<span class="hint" style="margin:0;">Nenhuma tag ${fieldName === "primaryTag" ? "primária" : "secundária"} cadastrada ainda.</span>`
+      : options.map(({ tag, count }) => {
+          const isSelected = String(currentValue || "").trim().toLowerCase() === tag.toLowerCase();
+          return `<button type="button" class="filter-chip ${isSelected ? "active" : ""}" data-pick-tag-input="${escapeHtml(inputName)}" data-pick-tag-value="${escapeHtml(tag)}" title="Usada em ${count} ${count === 1 ? "ativo" : "ativos"}">${escapeHtml(tag)} (${count})</button>`;
+        }).join("");
+
+    return `
+      <div>
+        <input type="text" name="${escapeHtml(inputName)}" list="${escapeHtml(listId)}" value="${escapeHtml(currentValue || "")}" placeholder="${escapeHtml(placeholderText)}" autocomplete="off" />
+        <datalist id="${escapeHtml(listId)}">
+          ${options.map(({ tag }) => `<option value="${escapeHtml(tag)}"></option>`).join("")}
+        </datalist>
+        <div class="tag-filter-bar" style="margin-top:6px;">${chipsHtml}</div>
+      </div>
+    `;
+  }
+
+  function bindTagPickers(containerEl) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll("[data-pick-tag-input]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inputName = btn.dataset.pickTagInput;
+        const val = btn.dataset.pickTagValue || "";
+        const input = containerEl.querySelector(`input[name="${CSS.escape(inputName)}"]`);
+        if (!input) return;
+        input.value = val;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      });
+    });
+  }
+
+  const B3_TICKER_CATALOG = [
+    { ticker: "ISAE4", name: "ISA Energia Brasil PN" },
+    { ticker: "ISAE3", name: "ISA Energia Brasil ON" },
+    { ticker: "ITUB4", name: "Itaú Unibanco PN" },
+    { ticker: "ITUB3", name: "Itaú Unibanco ON" },
+    { ticker: "ITSA4", name: "Itaúsa PN" },
+    { ticker: "BBAS3", name: "Banco do Brasil ON" },
+    { ticker: "BBDC4", name: "Bradesco PN" },
+    { ticker: "BBDC3", name: "Bradesco ON" },
+    { ticker: "SANB11", name: "Santander BR UNT" },
+    { ticker: "BPAC11", name: "BTG Pactual UNT" },
+    { ticker: "TAEE11", name: "Taesa UNT" },
+    { ticker: "TAEE4", name: "Taesa PN" },
+    { ticker: "TAEE3", name: "Taesa ON" },
+    { ticker: "EGIE3", name: "Engie Brasil ON" },
+    { ticker: "CPFE3", name: "CPFL Energia ON" },
+    { ticker: "CMIG4", name: "Cemig PN" },
+    { ticker: "NEOE3", name: "Neoenergia ON" },
+    { ticker: "ELET3", name: "Axia Energia / Eletrobras ON" },
+    { ticker: "ELET6", name: "Eletrobras PNB" },
+    { ticker: "CPLE6", name: "Copel PNB" },
+    { ticker: "CPLE3", name: "Copel ON" },
+    { ticker: "SBSP3", name: "Sabesp ON" },
+    { ticker: "SAPR11", name: "Sanepar UNT" },
+    { ticker: "SAPR4", name: "Sanepar PN" },
+    { ticker: "CSMG3", name: "Copasa ON" },
+    { ticker: "VBBR3", name: "Vibra Energia ON" },
+    { ticker: "PETR4", name: "Petrobras PN" },
+    { ticker: "PETR3", name: "Petrobras ON" },
+    { ticker: "PRIO3", name: "PRIO ON" },
+    { ticker: "VALE3", name: "Vale ON" },
+    { ticker: "GGBR4", name: "Gerdau PN" },
+    { ticker: "GOAU4", name: "Metalúrgica Gerdau PN" },
+    { ticker: "CSNA3", name: "Siderúrgica Nacional ON" },
+    { ticker: "USIM5", name: "Usiminas PNA" },
+    { ticker: "WEGE3", name: "WEG ON" },
+    { ticker: "BBSE3", name: "BB Seguridade ON" },
+    { ticker: "CXSE3", name: "Caixa Seguridade ON" },
+    { ticker: "PSSA3", name: "Porto Seguro ON" },
+    { ticker: "IRBR3", name: "IRB Brasil RE ON" },
+    { ticker: "KLBN11", name: "Klabin UNT" },
+    { ticker: "SUZB3", name: "Suzano ON" },
+    { ticker: "ABEV3", name: "Ambev ON" },
+    { ticker: "RADL3", name: "RaiaDrogasil ON" },
+    { ticker: "RAIL3", name: "Rumo ON" },
+    { ticker: "RENT3", name: "Localiza ON" },
+    { ticker: "MGLU3", name: "Magazine Luiza ON" },
+    { ticker: "LREN3", name: "Lojas Renner ON" },
+    { ticker: "HGLG11", name: "CSHG Logística FII" },
+    { ticker: "XPML11", name: "XP Malls FII" },
+    { ticker: "KNRI11", name: "Kinea Renda Imobiliária FII" },
+    { ticker: "MXRF11", name: "Maxi Renda FII" },
+    { ticker: "VISC11", name: "Vinci Shopping Centers FII" }
+  ];
+
+  function getTickerSuggestions(query) {
+    const q = String(query || "").trim().toUpperCase();
+    const map = new Map();
+
+    for (const item of B3_TICKER_CATALOG) {
+      map.set(item.ticker, { ticker: item.ticker, name: item.name });
+    }
+    for (const a of (state.assets || [])) {
+      const t = String((a && a.ticker) || "").trim().toUpperCase();
+      if (!t) continue;
+      if (!map.has(t)) {
+        map.set(t, {
+          ticker: t,
+          name: [a.primaryTag, a.secondaryTag].filter(Boolean).join(" • ") || "Na carteira"
+        });
+      }
+    }
+
+    const all = Array.from(map.values());
+    if (!q) return all.slice(0, 8);
+
+    const startsWith = all.filter(x => x.ticker.startsWith(q));
+    const includes = all.filter(x => !x.ticker.startsWith(q) && (x.ticker.includes(q) || x.name.toUpperCase().includes(q)));
+    return [...startsWith, ...includes].slice(0, 8);
+  }
+
+  function bindTickerAutocomplete(inputEl, listEl) {
+    if (!inputEl || !listEl) return;
+    let currentMatches = [];
+    let activeIdx = -1;
+
+    function selectMatch(idx) {
+      const item = currentMatches[idx];
+      if (!item) return;
+      inputEl.value = item.ticker;
+      inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+      closeList();
+    }
+
+    function closeList() {
+      listEl.classList.remove("open");
+      activeIdx = -1;
+    }
+
+    function renderList() {
+      const q = inputEl.value.trim();
+      if (!q) {
+        closeList();
+        return;
+      }
+      currentMatches = getTickerSuggestions(q);
+      if (currentMatches.length === 0) {
+        closeList();
+        return;
+      }
+      if (activeIdx >= currentMatches.length) activeIdx = 0;
+
+      listEl.innerHTML = currentMatches.map((m, i) => `
+        <button type="button" class="ticker-suggest-item ${i === activeIdx ? "active" : ""}" data-suggest-idx="${i}">
+          <strong>${escapeHtml(m.ticker)}</strong>
+          <span class="ticker-suggest-name">${escapeHtml(m.name)}</span>
+        </button>
+      `).join("");
+
+      listEl.classList.add("open");
+      listEl.querySelectorAll("[data-suggest-idx]").forEach(btn => {
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          selectMatch(Number(btn.dataset.suggestIdx));
+        });
+      });
+    }
+
+    inputEl.addEventListener("input", () => {
+      inputEl.value = inputEl.value.toUpperCase();
+      activeIdx = 0;
+      renderList();
+    });
+
+    inputEl.addEventListener("focus", () => {
+      if (inputEl.value.trim()) {
+        activeIdx = 0;
+        renderList();
+      }
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (!listEl.classList.contains("open")) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % currentMatches.length;
+        renderList();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + currentMatches.length) % currentMatches.length;
+        renderList();
+      } else if (e.key === "Tab" && currentMatches.length > 0) {
+        e.preventDefault();
+        selectMatch(activeIdx >= 0 ? activeIdx : 0);
+      } else if (e.key === "Escape") {
+        closeList();
+      }
+    });
+
+    inputEl.addEventListener("blur", () => {
+      setTimeout(closeList, 120);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  document.querySelectorAll("[data-toggle-section]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const card = document.getElementById(btn.dataset.toggleSection);
+      if (!card) return;
+      const isCollapsed = card.classList.toggle("collapsed");
+      btn.setAttribute("aria-expanded", String(!isCollapsed));
+      const pill = btn.querySelector("[data-section-pill]");
+      if (pill) pill.textContent = isCollapsed ? "Abrir" : "Minimizar";
+    });
+  });
+
+  document.getElementById("btnToggleMenu").addEventListener("click", () => {
+    const drawer = document.getElementById("headerDrawer");
+    const trigger = document.getElementById("btnToggleMenu");
+    const isOpen = drawer.classList.toggle("open");
+    trigger.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  document.getElementById("btnOpenDivHistory").addEventListener("click", openDivHistoryModal);
+  document.getElementById("btnCloseDivHistory").addEventListener("click", closeDivHistoryModal);
+  document.getElementById("divHistoryModal").addEventListener("click", (e) => {
+    if (e.target.id === "divHistoryModal") closeDivHistoryModal();
+  });
+
+  document.getElementById("btnToggleAddDiv").addEventListener("click", () => {
+    document.getElementById("addDivDrawer").classList.toggle("open");
+  });
+
+  document.getElementById("btnCancelAddDiv").addEventListener("click", () => {
+    document.getElementById("addDivDrawer").classList.remove("open");
+  });
+
+  document.getElementById("addReceivedDivForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const date = String(fd.get("date") || "").trim();
+    const ticker = String(fd.get("ticker") || "CARTEIRA").trim().toUpperCase();
+    const totalAmount = Number(fd.get("totalAmount")) || 0;
+    if (!date || totalAmount <= 0) return;
+
+    state.receivedDividends = state.receivedDividends || [];
+    state.receivedDividends.push({
+      id: `r_${Date.now()}`,
+      date,
+      ticker,
+      totalAmount
+    });
+    saveState();
+    render();
+    document.getElementById("addDivDrawer").classList.remove("open");
+    openDivHistoryModal();
+    showToast("Dividendo registrado");
+  });
+
+  document.getElementById("btnOpenAdd").addEventListener("click", openNewAssetModal);
+  document.getElementById("btnCloseModal").addEventListener("click", closeDetailModal);
+  document.getElementById("detailModal").addEventListener("click", (e) => {
+    if (e.target.id === "detailModal") closeDetailModal();
+  });
+
+  document.getElementById("btnSyncPrices").addEventListener("click", () => {
+    closeDrawer();
+    syncPrices(true);
+  });
+
+  document.getElementById("btnBackup").addEventListener("click", openBackupModal);
+  document.getElementById("btnCloseBackup").addEventListener("click", closeBackupModal);
+  document.getElementById("backupModal").addEventListener("click", (e) => {
+    if (e.target.id === "backupModal") closeBackupModal();
+  });
+
+  document.getElementById("btnExportJson").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `carteira-b3-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Backup JSON baixado");
+  });
+
+  document.getElementById("inputImportJson").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || !Array.isArray(parsed.assets)) throw new Error("Formato inválido");
+        if (!Array.isArray(parsed.receivedDividends)) parsed.receivedDividends = [];
+        state = parsed;
+        saveState();
+        render();
+        openBackupModal();
+        showToast("Backup importado com sucesso");
+      } catch (err) {
+        showToast("Arquivo JSON inválido");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("btnResetDemo").addEventListener("click", () => {
+    state = cloneDefault();
+    saveState();
+    render();
+    openBackupModal();
+    showToast("Dados de exemplo restaurados");
+  });
+
+  const btnToggleAssetsControlsEl = document.getElementById("btnToggleAssetsControls");
+  if (btnToggleAssetsControlsEl) {
+    btnToggleAssetsControlsEl.addEventListener("click", () => {
+      assetsControlsExpanded = !assetsControlsExpanded;
+      persistUiPrefs();
+      render();
+    });
+  }
+
+  const selectSortEl = document.getElementById("selectSortAssets");
+  if (selectSortEl) {
+    selectSortEl.addEventListener("change", () => {
+      currentSortMode = selectSortEl.value;
+      assetsControlsExpanded = false;
+      persistUiPrefs();
+      render();
+      selectSortEl.blur();
+    });
+  }
+
+  const btnSortDirEl = document.getElementById("btnSortDir");
+  if (btnSortDirEl) {
+    btnSortDirEl.addEventListener("click", () => {
+      const pairs = {
+        qty_desc: "qty_asc",
+        qty_asc: "qty_desc",
+        price_desc: "price_asc",
+        price_asc: "price_desc",
+        invested_desc: "invested_asc",
+        invested_asc: "invested_desc",
+        ceiling_diff_asc: "ceiling_diff_desc",
+        ceiling_diff_desc: "ceiling_diff_asc"
+      };
+      if (pairs[currentSortMode]) {
+        currentSortMode = pairs[currentSortMode];
+        if (selectSortEl) selectSortEl.value = currentSortMode;
+        assetsControlsExpanded = false;
+        persistUiPrefs();
+        render();
+      } else if (state.assets.length > 1) {
+        state.assets.reverse();
+        assetsControlsExpanded = false;
+        saveState();
+        render();
+      }
+    });
+  }
+
+  render();
+  syncPrices(false, true);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      syncPrices(false, true);
+    }
+  });
+
+  window.addEventListener("online", () => {
+    syncPrices(false, true);
+  });
+
+  setInterval(() => {
+    if (document.visibilityState === "visible") {
+      syncPrices(false, true);
+    }
+  }, 15 * 60 * 1000);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
