@@ -933,6 +933,32 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  .backup-banner {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .backup-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.82rem;
+  }
+
+  .backup-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
 </style>
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -963,6 +989,17 @@
 </header>
 
 <main class="container">
+  <section class="backup-banner" id="monthlyBackupBanner" style="display:none;" aria-live="polite">
+    <div class="backup-banner-text">
+      <strong style="color:#7dd3fc;">Backup mensal pendente (<span id="monthlyBackupLabel"></span>)</strong>
+      <span class="hint" style="margin:0;">Salve ou envie uma cópia da sua carteira deste mês.</span>
+    </div>
+    <div class="backup-banner-actions">
+      <button type="button" id="btnMonthlyShareBackup" class="primary" style="padding:6px 10px; font-size:0.78rem;">Enviar / Compartilhar</button>
+      <button type="button" id="btnMonthlyDownloadBackup" class="ghost" style="padding:6px 10px; font-size:0.78rem;">Baixar JSON</button>
+      <button type="button" id="btnMonthlyDismissBackup" class="ghost" style="padding:6px 9px; font-size:0.74rem;" title="Dispensar neste mês">✕</button>
+    </div>
+  </section>
   <section class="kpi-grid">
     <div class="card">
       <div class="kpi-label">Total Investido</div>
@@ -1085,8 +1122,19 @@
     <p class="hint" style="margin-top:0;">
       Seus dados ficam salvos no navegador/PWA deste celular. Exporte um arquivo JSON para guardar cópia de segurança ou restaurar em outro momento.
     </p>
+    <div class="sub-block" style="margin-top:0; margin-bottom:12px;">
+      <div style="font-size:0.84rem; font-weight:700; margin-bottom:6px;">Lembrete Mensal de Backup</div>
+      <div class="hint" id="monthlyBackupStatusHint" style="margin-top:0; margin-bottom:8px;"></div>
+      <form id="backupEmailForm" style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <label style="flex:1; min-width:200px;">Seu e-mail para envio rápido (opcional)
+          <input type="email" id="inputBackupEmail" placeholder="seuemail@gmail.com" />
+        </label>
+        <button type="submit" class="ghost" style="padding:9px 12px;">Salvar E-mail</button>
+      </form>
+    </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
       <button id="btnExportJson" class="primary">Baixar Backup (.json)</button>
+      <button id="btnShareBackupNow" class="success">Enviar / Compartilhar (.json)</button>
       <label style="cursor:pointer; margin:0;">
         <span style="display:inline-block; background:var(--surface-2); border:1px solid var(--border); padding:8px 12px; border-radius:10px; font-size:0.82rem; font-weight:600; color:var(--text);">
           Importar Backup (.json)
@@ -2422,9 +2470,109 @@
     activeAssetId = null;
   }
 
+  function getCurrentMonthKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    return `${y}-${m}`;
+  }
+
+  function formatMonthLabelBR(monthKey) {
+    const meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    const parts = String(monthKey || "").split("-");
+    if (parts.length !== 2) return monthKey;
+    const idx = Number(parts[1]) - 1;
+    return `${meses[idx] || parts[1]}/${parts[0]}`;
+  }
+
+  function markMonthlyBackupDone() {
+    state.lastMonthlyBackupMonth = getCurrentMonthKey();
+    saveState();
+    updateMonthlyBackupBanner();
+  }
+
+  function updateMonthlyBackupBanner() {
+    const banner = document.getElementById("monthlyBackupBanner");
+    const labelEl = document.getElementById("monthlyBackupLabel");
+    if (!banner || !labelEl) return;
+
+    const currentMonth = getCurrentMonthKey();
+    const hasAssets = Array.isArray(state.assets) && state.assets.length > 0;
+    const isPending = hasAssets && state.lastMonthlyBackupMonth !== currentMonth;
+
+    if (isPending) {
+      labelEl.textContent = formatMonthLabelBR(currentMonth);
+      banner.style.display = "flex";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  function downloadBackupJsonFile() {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const filename = `carteira-b3-backup-${dateStr}.json`;
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    markMonthlyBackupDone();
+    showToast("Backup JSON baixado");
+  }
+
+  async function shareOrEmailBackupJson() {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const filename = `carteira-b3-backup-${dateStr}.json`;
+    const jsonStr = JSON.stringify(state, null, 2);
+    const email = String(state.backupEmail || "").trim();
+
+    try {
+      const file = new File([jsonStr], filename, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Backup Carteira B3 (${dateStr})`,
+          text: email
+            ? `Backup da Carteira B3 para enviar para ${email}`
+            : `Backup da Carteira B3 (${dateStr})`
+        });
+        markMonthlyBackupDone();
+        showToast("Backup compartilhado");
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return;
+      }
+    }
+
+    // Fallback: baixa o JSON no aparelho e abre o app de e-mail se houver e-mail salvo
+    downloadBackupJsonFile();
+    if (email) {
+      const subject = encodeURIComponent(`Backup Carteira B3 - ${dateStr}`);
+      const body = encodeURIComponent(
+        `Olá,\n\nO arquivo ${filename} acabou de ser baixado no aparelho. Anexe-o a este e-mail para guardar sua cópia de segurança.\n`
+      );
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
+    } else {
+      showToast("Arquivo baixado! Configure seu e-mail em Backup se quiser abrir o e-mail direto.");
+    }
+  }
+
   function openBackupModal() {
     closeDrawer();
     document.getElementById("jsonPreview").value = JSON.stringify(state, null, 2);
+    const emailInput = document.getElementById("inputBackupEmail");
+    if (emailInput) emailInput.value = state.backupEmail || "";
+    const statusHint = document.getElementById("monthlyBackupStatusHint");
+    if (statusHint) {
+      const doneMonth = state.lastMonthlyBackupMonth;
+      statusHint.textContent = doneMonth
+        ? `Último backup/lembrete concluído em: ${formatMonthLabelBR(doneMonth)}.`
+        : "Nenhum backup mensal registrado ainda.";
+    }
     document.getElementById("backupModal").classList.add("open");
     syncBodyScrollLock();
   }
@@ -2727,16 +2875,41 @@
     if (e.target.id === "backupModal") closeBackupModal();
   });
 
-  document.getElementById("btnExportJson").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `carteira-b3-backup-${new Date().toISOString().slice(0,10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("Backup JSON baixado");
-  });
+  document.getElementById("btnExportJson").addEventListener("click", downloadBackupJsonFile);
+
+  const btnShareBackupNow = document.getElementById("btnShareBackupNow");
+  if (btnShareBackupNow) {
+    btnShareBackupNow.addEventListener("click", shareOrEmailBackupJson);
+  }
+
+  const btnMonthlyShare = document.getElementById("btnMonthlyShareBackup");
+  if (btnMonthlyShare) {
+    btnMonthlyShare.addEventListener("click", shareOrEmailBackupJson);
+  }
+
+  const btnMonthlyDownload = document.getElementById("btnMonthlyDownloadBackup");
+  if (btnMonthlyDownload) {
+    btnMonthlyDownload.addEventListener("click", downloadBackupJsonFile);
+  }
+
+  const btnMonthlyDismiss = document.getElementById("btnMonthlyDismissBackup");
+  if (btnMonthlyDismiss) {
+    btnMonthlyDismiss.addEventListener("click", () => {
+      markMonthlyBackupDone();
+      showToast("Lembrete dispensado até o próximo mês");
+    });
+  }
+
+  const backupEmailForm = document.getElementById("backupEmailForm");
+  if (backupEmailForm) {
+    backupEmailForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = String(document.getElementById("inputBackupEmail").value || "").trim();
+      state.backupEmail = val;
+      saveState();
+      showToast(val ? "E-mail de backup salvo" : "E-mail removido");
+    });
+  }
 
   document.getElementById("inputImportJson").addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
@@ -2817,6 +2990,7 @@
   }
 
   render();
+  updateMonthlyBackupBanner();
   syncPrices(false, true);
 
   document.addEventListener("visibilitychange", () => {
