@@ -959,6 +959,116 @@
     gap: 6px;
     flex-wrap: wrap;
   }
+
+  /* Abas principais (Carteira / Notícias) */
+  .main-tabs {
+    max-width: 980px;
+    margin: 10px auto 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tab-btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.52);
+    color: var(--text);
+  }
+
+  .tab-badge {
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.72rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
+  .tab-btn.active .tab-badge {
+    background: rgba(52, 211, 153, 0.16);
+    color: #6ee7b7;
+  }
+
+  .view-section {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .view-section.active {
+    display: flex;
+  }
+
+  .news-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .news-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    transition: border-color 0.15s ease;
+  }
+
+  .news-card:hover {
+    border-color: rgba(56, 189, 248, 0.5);
+  }
+
+  .news-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .news-ticker-tag {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+  }
+
+  .news-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .news-source {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
 </style>
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -986,9 +1096,21 @@
       <button id="btnBackup" class="ghost" title="Exportar / Importar backup JSON">Backup</button>
     </div>
   </div>
+
+  <nav class="main-tabs" aria-label="Seções principais">
+    <button type="button" class="tab-btn active" data-tab="carteira">
+      <span>Carteira</span>
+      <span class="tab-badge" id="assetCountBadge">0</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="noticias">
+      <span>Notícias</span>
+      <span class="tab-badge" id="newsCountBadge">0</span>
+    </button>
+  </nav>
 </header>
 
 <main class="container">
+  <section id="view-carteira" class="view-section active">
   <section class="backup-banner" id="monthlyBackupBanner" style="display:none;" aria-live="polite">
     <div class="backup-banner-text">
       <strong style="color:#7dd3fc;">Backup mensal pendente (<span id="monthlyBackupLabel"></span>)</strong>
@@ -1064,6 +1186,21 @@
       </div>
     </div>
     <div class="asset-list" id="assetList"></div>
+  </section>
+  </section>
+
+  <section id="view-noticias" class="view-section">
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Notícias da Carteira</h2>
+          <div class="hint" id="newsLastUpdate" style="margin:0;">Aguardando atualização</div>
+        </div>
+        <button type="button" class="ghost" id="refreshNewsBtn">Atualizar Notícias</button>
+      </div>
+      <div class="tag-filter-bar" id="newsFilterPills" style="margin-bottom:12px;"></div>
+      <div class="news-list" id="newsContainer"></div>
+    </section>
   </section>
 </main>
 
@@ -1576,6 +1713,9 @@
 
     document.getElementById("kpiSalarioMedio").textContent = `${fmtBRL(monthlyAvg12m)}/mês`;
     document.getElementById("kpiTotal12m").textContent = `Total 12m: ${fmtBRL(total12m)} • Ver histórico`;
+    const assetBadgeEl = document.getElementById("assetCountBadge");
+    if (assetBadgeEl) assetBadgeEl.textContent = String(enriched.length);
+    renderNewsFilterPills();
 
 
     const syncEl = document.getElementById("syncStatusText");
@@ -2989,7 +3129,212 @@
     });
   }
 
+
+  const NEWS_CACHE_KEY = "carteira_b3_barsi_news_v1";
+  const NEWS_TTL_MS = 45 * 60 * 1000;
+  let activeNewsFilter = "ALL";
+  let activeMainTab = "carteira";
+
+  function switchMainTab(tabName) {
+    activeMainTab = tabName === "noticias" ? "noticias" : "carteira";
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === activeMainTab);
+    });
+    document.getElementById("view-carteira").classList.toggle("active", activeMainTab === "carteira");
+    document.getElementById("view-noticias").classList.toggle("active", activeMainTab === "noticias");
+    if (activeMainTab === "noticias") {
+      renderNewsFilterPills();
+      loadPortfolioNews(false);
+    }
+  }
+
+  function getNewsCache() {
+    try { return JSON.parse(localStorage.getItem(NEWS_CACHE_KEY)) || {}; }
+    catch { return {}; }
+  }
+
+  function setNewsCache(cache) {
+    try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(cache)); }
+    catch {}
+  }
+
+  function cleanHeadline(rawTitle) {
+    if (!rawTitle) return "";
+    const idx = rawTitle.lastIndexOf(" - ");
+    return idx > 15 ? rawTitle.slice(0, idx).trim() : rawTitle.trim();
+  }
+
+  function extractSource(rawTitle, fallback) {
+    if (rawTitle) {
+      const idx = rawTitle.lastIndexOf(" - ");
+      if (idx > 15) return rawTitle.slice(idx + 3).trim();
+    }
+    return fallback || "Google News";
+  }
+
+  function formatRelativeDate(dateStr) {
+    if (!dateStr) return "";
+    const dt = new Date(dateStr);
+    if (Number.isNaN(dt.getTime())) return "";
+    const diffMin = Math.floor((Date.now() - dt.getTime()) / 60000);
+    if (diffMin < 60) return `há ${Math.max(1, diffMin)} min`;
+    const diffHrs = Math.floor(diffMin / 60);
+    if (diffHrs < 24) return `há ${diffHrs}h`;
+    const diffDays = Math.floor(diffHrs / 24);
+    if (diffDays === 1) return "ontem";
+    if (diffDays < 7) return `há ${diffDays} dias`;
+    return dt.toLocaleDateString("pt-BR");
+  }
+
+  function renderNewsFilterPills() {
+    const container = document.getElementById("newsFilterPills");
+    if (!container) return;
+    const tickers = (state.assets || []).map(a => String(a.ticker || "").trim().toUpperCase()).filter(Boolean);
+    if (activeNewsFilter !== "ALL" && !tickers.includes(activeNewsFilter)) {
+      activeNewsFilter = "ALL";
+    }
+    const pills = ["ALL", ...tickers];
+    container.innerHTML = pills.map(t => `
+      <button type="button" class="filter-chip ${activeNewsFilter === t ? "active" : ""}" data-news-filter="${escapeHtml(t)}">
+        ${t === "ALL" ? "Todas da Carteira" : escapeHtml(t)}
+      </button>
+    `).join("");
+
+    container.querySelectorAll("[data-news-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeNewsFilter = btn.dataset.newsFilter;
+        renderNewsFilterPills();
+        loadPortfolioNews(false);
+      });
+    });
+  }
+
+  async function fetchTickerNews(ticker, forceRefresh = false) {
+    const cache = getNewsCache();
+    const now = Date.now();
+    if (!forceRefresh && cache[ticker] && (now - cache[ticker].timestamp < NEWS_TTL_MS)) {
+      return cache[ticker].items;
+    }
+
+    const query = encodeURIComponent(`${ticker} ações B3`);
+    const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
+
+    try {
+      const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === "ok" && Array.isArray(data.items)) {
+          const items = data.items.slice(0, 8).map(item => ({
+            ticker,
+            title: cleanHeadline(item.title),
+            source: extractSource(item.title, item.author),
+            link: item.link,
+            pubDate: item.pubDate
+          }));
+          cache[ticker] = { timestamp: now, items };
+          setNewsCache(cache);
+          return items;
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`);
+      if (res.ok) {
+        const data = await res.json();
+        const xml = new DOMParser().parseFromString(data.contents, "text/xml");
+        const entries = Array.from(xml.querySelectorAll("item")).slice(0, 8);
+        const items = entries.map(el => {
+          const rawTitle = el.querySelector("title")?.textContent || "";
+          const sourceEl = el.querySelector("source")?.textContent || "";
+          return {
+            ticker,
+            title: cleanHeadline(rawTitle),
+            source: sourceEl || extractSource(rawTitle, ""),
+            link: el.querySelector("link")?.textContent || "#",
+            pubDate: el.querySelector("pubDate")?.textContent || ""
+          };
+        });
+        if (items.length > 0) {
+          cache[ticker] = { timestamp: now, items };
+          setNewsCache(cache);
+          return items;
+        }
+      }
+    } catch (e) {}
+
+    return cache[ticker]?.items || [];
+  }
+
+  async function loadPortfolioNews(forceRefresh = false) {
+    const container = document.getElementById("newsContainer");
+    const statusLabel = document.getElementById("newsLastUpdate");
+    if (!container || !statusLabel) return;
+
+    const tickers = (state.assets || []).map(a => String(a.ticker || "").trim().toUpperCase()).filter(Boolean);
+    if (!tickers.length) {
+      const badgeEl = document.getElementById("newsCountBadge");
+      if (badgeEl) badgeEl.textContent = "0";
+      container.innerHTML = `<div class="hint">Adicione ativos na carteira para acompanhar as notícias dos seus tickers aqui.</div>`;
+      return;
+    }
+
+    const targetTickers = activeNewsFilter === "ALL" ? tickers : [activeNewsFilter];
+    container.innerHTML = `<div class="hint">Carregando manchetes para ${escapeHtml(targetTickers.join(", "))}...</div>`;
+
+    const results = await Promise.all(targetTickers.map(t => fetchTickerNews(t, forceRefresh)));
+    let allItems = results.flat();
+    allItems.sort((a, b) => new Date(b.pubDate || 0) - new Date(a.pubDate || 0));
+
+    const seen = new Set();
+    allItems = allItems.filter(item => {
+      const key = String(item.title || "").toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    const badgeEl = document.getElementById("newsCountBadge");
+    if (badgeEl) badgeEl.textContent = String(allItems.length);
+
+    statusLabel.textContent = navigator.onLine
+      ? `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+      : "Sem conexão (exibindo cache)";
+
+    if (!allItems.length) {
+      container.innerHTML = `<div class="hint">Nenhuma notícia carregada. Verifique sua conexão ou toque em <strong>Atualizar Notícias</strong>.</div>`;
+      return;
+    }
+
+    container.innerHTML = allItems.map(item => `
+      <a class="news-card" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">
+        <div class="news-meta">
+          <span class="news-ticker-tag">${escapeHtml(item.ticker)}</span>
+          <span>${escapeHtml(formatRelativeDate(item.pubDate))}</span>
+        </div>
+        <h3 class="news-title">${escapeHtml(item.title)}</h3>
+        <div class="news-source">
+          <span>${escapeHtml(item.source)}</span>
+          <span>Ler matéria ↗</span>
+        </div>
+      </a>
+    `).join("");
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
+  });
+
+  const refreshNewsBtnEl = document.getElementById("refreshNewsBtn");
+  if (refreshNewsBtnEl) {
+    refreshNewsBtnEl.addEventListener("click", () => {
+      loadPortfolioNews(true);
+      showToast("Atualizando notícias...");
+    });
+  }
+
   render();
+  renderNewsFilterPills();
   updateMonthlyBackupBanner();
   syncPrices(false, true);
 

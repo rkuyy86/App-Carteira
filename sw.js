@@ -1,4 +1,4 @@
-const CACHE_NAME = "carteira-b3-pwa-v2";
+const CACHE_NAME = "carteira-b3-pwa-v2-noticias";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
